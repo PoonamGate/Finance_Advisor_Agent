@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14234B"/>
+      <stop offset="100%" stop-color="#1E4FD8"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="16" y1="42" x2="48" y2="18" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="100%" stop-color="#FDE68A"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#bgGrad)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="13.25" stroke="#60A5FA" stroke-opacity="0.35" stroke-width="1.5"/>
+  <!-- Candlestick / market bars -->
+  <rect x="14" y="36" width="6" height="14" rx="2" fill="#93C5FD" fill-opacity="0.85"/>
+  <rect x="24" y="29" width="6" height="21" rx="2" fill="#BFDBFE" fill-opacity="0.92"/>
+  <rect x="34" y="24" width="6" height="26" rx="2" fill="#FFFFFF" fill-opacity="0.95"/>
+  <rect x="44" y="17" width="6" height="33" rx="2" fill="url(#goldGrad)"/>
+  <!-- Upward trend line & arrow -->
+  <path d="M13 31 L25 23 L35 26 L49 13" stroke="#FBBF24" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M42.5 13 H49.5 V20" stroke="#FBBF24" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

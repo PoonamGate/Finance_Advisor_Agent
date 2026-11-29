@@ -55,9 +55,11 @@ export const ChatHeader = ({
         )}
 
         <div className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-lg bg-gradient-primary flex items-center justify-center shadow-sm">
-            <span className="text-white font-bold text-sm">F</span>
-          </div>
+          <img
+            src="/favicon.svg"
+            alt="FinSight RAG Logo"
+            className="h-8 w-8 rounded-lg shadow-sm shrink-0"
+          />
           <div className="hidden sm:block">
             <h1 className="text-lg font-semibold text-foreground leading-tight">FinSight RAG</h1>
             <p className="text-xs text-muted-foreground">Financial Intelligence for Analysts &amp; Traders</p>

@@ -66,9 +66,11 @@ export const ChatSidebar = ({
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b shrink-0">
             <div className="flex items-center gap-2">
-              <div className="h-6 w-6 rounded bg-gradient-primary flex items-center justify-center">
-                <span className="text-white font-bold text-xs">F</span>
-              </div>
+              <img
+                src="/favicon.svg"
+                alt="FinSight RAG Logo"
+                className="h-6 w-6 rounded shadow-sm shrink-0"
+              />
               <span className="font-semibold text-sm">FinSight RAG</span>
             </div>
             <div className="flex items-center gap-1">
