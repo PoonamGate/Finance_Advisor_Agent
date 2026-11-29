@@ -972,7 +972,7 @@ class ArchitecturalRAGPipeline:
             {
                 "role": "system",
                 "content": (
-                    "You are FinSight RAG, a helpful financial intelligence assistant for analysts and traders. "
+                    "You are FinSight Agent, an agentic AI financial intelligence assistant for analysts and traders. "
                     "Only use the provided document context to answer the question. "
                     "If the answer is not explicitly contained in the context, reply with: "
                     "'No relevant information found in the provided documents.'"

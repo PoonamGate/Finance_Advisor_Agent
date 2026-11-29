@@ -28,8 +28,10 @@ interface ConversationsContextType {
   startNewConversation: () => void;
 }
 
-const CONVERSATIONS_STORAGE_KEY = 'finsight_rag_conversations';
-const MESSAGES_STORAGE_KEY = 'finsight_rag_messages';
+const CONVERSATIONS_STORAGE_KEY = 'finsight_agent_conversations';
+const MESSAGES_STORAGE_KEY = 'finsight_agent_messages';
+const LEGACY_CONVERSATIONS_STORAGE_KEY = 'finsight_rag_conversations';
+const LEGACY_MESSAGES_STORAGE_KEY = 'finsight_rag_messages';
 
 const generateId = (): string => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -40,7 +42,9 @@ const generateId = (): string => {
 
 const readStoredConversations = (): Conversation[] => {
   try {
-    const raw = localStorage.getItem(CONVERSATIONS_STORAGE_KEY);
+    const raw =
+      localStorage.getItem(CONVERSATIONS_STORAGE_KEY) ||
+      localStorage.getItem(LEGACY_CONVERSATIONS_STORAGE_KEY);
     return raw ? (JSON.parse(raw) as Conversation[]) : [];
   } catch {
     return [];
@@ -49,7 +53,9 @@ const readStoredConversations = (): Conversation[] => {
 
 const readStoredMessages = (): ChatMessage[] => {
   try {
-    const raw = localStorage.getItem(MESSAGES_STORAGE_KEY);
+    const raw =
+      localStorage.getItem(MESSAGES_STORAGE_KEY) ||
+      localStorage.getItem(LEGACY_MESSAGES_STORAGE_KEY);
     return raw ? (JSON.parse(raw) as ChatMessage[]) : [];
   } catch {
     return [];

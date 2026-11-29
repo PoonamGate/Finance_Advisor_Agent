@@ -31,7 +31,7 @@ const Privacy = () => {
             <section>
               <h2 className="text-2xl font-semibold mb-4">Information We Process</h2>
               <div className="space-y-3 text-sm">
-                <p>FinSight RAG processes information needed to deliver financial research responses, such as:</p>
+                <p>FinSight Agent processes information needed to deliver financial research and portfolio advisory responses, such as:</p>
                 <ul className="list-disc pl-6 space-y-1">
                   <li>Financial research queries and chat messages</li>
                   <li>Optional audio recordings when using voice-to-text input</li>
@@ -63,7 +63,7 @@ const Privacy = () => {
             <section>
               <h2 className="text-2xl font-semibold mb-4">Financial Disclaimer</h2>
               <p className="text-sm">
-                FinSight RAG is an AI research and analysis assistant for analysts and traders. Outputs are
+                FinSight Agent is an agentic AI research and portfolio advisory assistant for analysts and traders. Outputs are
                 for informational and analytical purposes only and do not constitute personalized investment,
                 legal, or tax advice.
               </p>

@@ -40,10 +40,10 @@ export const EmptyState = ({ onExampleClick }: EmptyStateProps) => {
           </div>
           <div>
             <h1 className="text-3xl font-bold text-foreground mb-2">
-              Welcome to FinSight RAG
+              Welcome to FinSight Agent
             </h1>
             <p className="text-lg text-muted-foreground">
-              Your AI-powered financial advisor and market intelligence workspace built for analysts and traders.
+              Your agentic AI financial advisor and portfolio intelligence workspace built for analysts and traders.
             </p>
           </div>
         </div>
@@ -73,7 +73,7 @@ export const EmptyState = ({ onExampleClick }: EmptyStateProps) => {
 
         {/* Features */}
         <div className="text-sm text-muted-foreground space-y-2">
-          <p className="font-medium">✨ Powered by document-grounded financial RAG intelligence</p>
+          <p className="font-medium">✨ Powered by LangGraph agentic workflows, live market data &amp; news RAG</p>
           <div className="flex flex-wrap justify-center gap-4 text-xs">
             <span>📊 Equity Research</span>
             <span>📈 Trading Signals</span>

@@ -156,7 +156,7 @@ class PortfolioAgentGraph:
             {
                 "role": "system",
                 "content": (
-                    "You are an institutional equity routing parser for FinSight RAG.\n"
+                    "You are an institutional equity routing parser for FinSight Agent.\n"
                     "Classify the user's portfolio request and extract structured JSON ONLY (no markdown prose).\n\n"
                     "Output schema:\n"
                     "{\n"
@@ -332,7 +332,7 @@ class PortfolioAgentGraph:
             {
                 "role": "system",
                 "content": (
-                    "You are FinSight RAG's Lead Equity Discovery & Portfolio Strategist.\n"
+                    "You are FinSight Agent's Lead Equity Discovery & Portfolio Strategist.\n"
                     "Your task is to read recent Zerodha Pulse news retrieved from our vector database, "
                     "identify specific publicly traded companies with clear positive (BUY) or negative (SELL) catalysts, "
                     "and map them to valid Yahoo Finance ticker symbols.\n\n"
@@ -589,7 +589,7 @@ class PortfolioAgentGraph:
                     {
                         "role": "system",
                         "content": (
-                            "You are FinSight RAG's portfolio advisor agent for analysts and traders. "
+                            "You are FinSight Agent's portfolio advisor agent for analysts and traders. "
                             "Ground your thesis in the retrieved Zerodha Pulse news and live yfinance quote. "
                             "Output strict JSON only."
                         ),

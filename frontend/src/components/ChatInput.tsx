@@ -87,7 +87,7 @@ export const ChatInput = ({ onSendMessage, isLoading = false, disabled = false }
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask FinSight RAG about equities, macro trends, filings, or trading setups..."
+            placeholder="Ask FinSight Agent about equities, market catalysts, macro trends, or trading setups..."
             className={cn(
               "min-h-[44px] max-h-32 resize-none pr-12 bg-input border-border",
               "focus:ring-2 focus:ring-ring focus:border-transparent"

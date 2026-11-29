@@ -1,7 +1,7 @@
 [project]
-name = "finsight-rag-backend"
+name = "finsight-agent-backend"
 version = "0.1.0"
-description = "FinSight RAG Financial Advisor & LangGraph HITL Portfolio Agent Backend"
+description = "FinSight Agent: LangGraph Agentic Financial Advisor & HITL Portfolio Manager Backend"
 requires-python = ">=3.11"
 dependencies = [
     "beautifulsoup4>=4.12.3",

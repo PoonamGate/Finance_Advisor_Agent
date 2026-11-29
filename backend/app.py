@@ -39,7 +39,7 @@ def _to_texts(items: Any) -> List[Dict[str, Any]]:
 
 
 # ------------ FastAPI & CORS ------------
-app = FastAPI(title="FinSight RAG - LangGraph Financial Advisor & Portfolio Service")
+app = FastAPI(title="FinSight Agent - LangGraph Financial Advisor & Portfolio Service")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],  # tighten in prod
@@ -113,7 +113,7 @@ async def _startup():
 
     coll = os.getenv("QDRANT_COLLECTION", "FINANCE")
     is_serverless = bool(os.getenv("VERCEL"))
-    print("🌟 Initializing FinSight RAG LangGraph pipelines with collection:", coll)
+    print("🌟 Initializing FinSight Agent LangGraph pipelines with collection:", coll)
 
     qdrant_engine = QdrantSearchEngine(collection_name=coll)
 

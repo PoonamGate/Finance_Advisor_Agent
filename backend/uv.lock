@@ -437,7 +437,7 @@ wheels = [
 ]
 
 [[package]]
-name = "finsight-rag-backend"
+name = "finsight-agent-backend"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

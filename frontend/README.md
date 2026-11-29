@@ -1,22 +1,23 @@
-# FinSight RAG — Frontend
+# FinSight Agent — Frontend
 
-**FinSight RAG** is the web interface for a financial intelligence and market advisory RAG workspace built for equity analysts, portfolio managers, and active traders.
+**FinSight Agent** is the web workspace for an **Agentic AI Financial Advisor & Portfolio Manager** built for equity analysts, portfolio managers, and active traders. Hybrid RAG over market news is one tool inside a broader LangGraph-orchestrated agentic system with live Yahoo Finance (`yfinance`) pricing and Human-in-the-Loop (HITL) portfolio execution.
 
 ## Features
 
-- **Financial Research Chat**: Query earnings filings, valuation frameworks, macro trends, portfolio risk, and technical trading setups.
-- **Suggested Analyst & Trader Prompts**: Quick-start prompts covering equity valuation, trading setups, portfolio hedging, and central bank/macro outlook.
-- **Local Conversation History**: Multi-thread conversation management stored directly in browser `localStorage` with instant switching and deletion (no login required).
+- **Research & Advisory Chat (`/`)**: Query financial concepts, valuations, macro trends, technical trading setups, and recent market catalysts—rendered with full Markdown, GFM tables, and KaTeX LaTeX math.
+- **Agentic Portfolio Manager (`/portfolio`)**:
+  - Configure total capital (`XYZ`) and base currency (`INR` / `USD`).
+  - Ask for specific stock trades (*"Buy Tech Mahindra"*) or open-ended market discovery (*"Suggest which stocks to buy right now and how much amount?"*).
+  - **Human-in-the-Loop (HITL) Gate**: Review live `yfinance` pricing, 5-day Zerodha Pulse sentiment, and the agent's thesis—then **approve**, **reject**, or **override the suggested `X` (buy) or `Y` (sell) amount** before execution.
+- **Suggested Analyst & Trader Prompts**: Quick-start prompts for equity valuation, trading setups, portfolio hedging, and central bank/macro outlook.
+- **Collapsible Sidebar & Local History**: Responsive collapsible sidebar with multi-thread conversation history persisted in browser `localStorage` (no login required).
 - **Voice Input**: Built-in audio recording and multilingual speech-to-text transcription support.
-- **Institutional Finance Theme**: Clean navy/cobalt visual system styled for financial analysis workflows.
 
 ## Tech Stack
 
-- Vite
-- TypeScript
-- React
-- shadcn/ui
-- Tailwind CSS
+- Vite + React + TypeScript
+- shadcn/ui + Tailwind CSS
+- `react-markdown`, `remark-gfm`, `remark-math`, `rehype-katex`, `katex`
 
 ## Local Setup
 

@@ -68,10 +68,10 @@ export const ChatSidebar = ({
             <div className="flex items-center gap-2">
               <img
                 src="/favicon.svg"
-                alt="FinSight RAG Logo"
+                alt="FinSight Agent Logo"
                 className="h-6 w-6 rounded shadow-sm shrink-0"
               />
-              <span className="font-semibold text-sm">FinSight RAG</span>
+              <span className="font-semibold text-sm">FinSight Agent</span>
             </div>
             <div className="flex items-center gap-1">
               {onToggleCollapse && (
