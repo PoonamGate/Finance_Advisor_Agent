@@ -1,0 +1,144 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
+All colors MUST be HSL.
+*/
+
+@layer base {
+  :root {
+    --background: 210 25% 98%;
+    --foreground: 222 47% 11%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    --primary: 221 78% 38%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 214 25% 94%;
+    --secondary-foreground: 222 47% 14%;
+
+    --muted: 214 20% 94%;
+    --muted-foreground: 215 18% 43%;
+
+    --accent: 214 45% 92%;
+    --accent-foreground: 222 47% 14%;
+
+    --destructive: 0 78% 54%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 214 22% 88%;
+    --input: 214 22% 94%;
+    --ring: 221 78% 38%;
+
+    /* Institutional finance theme colors */
+    --cobalt: 221 78% 38%;
+    --cobalt-light: 217 75% 48%;
+    --cobalt-lighter: 214 65% 88%;
+    --gold: 42 88% 46%;
+    --navy: 222 52% 18%;
+
+    /* Chat specific colors */
+    --user-bubble: 221 78% 38%;
+    --user-bubble-foreground: 210 40% 98%;
+    --ai-bubble: 214 24% 94%;
+    --ai-bubble-foreground: 222 47% 12%;
+
+    /* Gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(222 58% 22%), hsl(221 78% 42%));
+    --gradient-subtle: linear-gradient(180deg, hsl(210 30% 99%), hsl(214 24% 95%));
+
+    --radius: 0.5rem;
+
+    --sidebar-background: 216 28% 97%;
+    --sidebar-foreground: 222 32% 20%;
+    --sidebar-primary: 221 78% 38%;
+    --sidebar-primary-foreground: 210 40% 98%;
+    --sidebar-accent: 214 35% 92%;
+    --sidebar-accent-foreground: 222 47% 14%;
+    --sidebar-border: 214 22% 88%;
+    --sidebar-ring: 221 78% 45%;
+  }
+
+  .dark {
+    --background: 222 36% 7%;
+    --foreground: 210 30% 95%;
+
+    --card: 222 30% 11%;
+    --card-foreground: 210 30% 95%;
+
+    --popover: 222 30% 11%;
+    --popover-foreground: 210 30% 95%;
+
+    --primary: 217 85% 58%;
+    --primary-foreground: 222 47% 8%;
+
+    --secondary: 222 24% 16%;
+    --secondary-foreground: 210 30% 95%;
+
+    --muted: 222 24% 16%;
+    --muted-foreground: 215 18% 66%;
+
+    --accent: 222 24% 18%;
+    --accent-foreground: 210 30% 95%;
+
+    --destructive: 0 68% 50%;
+    --destructive-foreground: 210 30% 95%;
+
+    --border: 222 22% 18%;
+    --input: 222 22% 16%;
+    --ring: 217 85% 58%;
+
+    /* Dark theme institutional finance colors */
+    --cobalt: 217 85% 58%;
+    --cobalt-light: 213 85% 65%;
+    --cobalt-lighter: 221 40% 24%;
+    --gold: 43 90% 56%;
+    --navy: 222 45% 28%;
+
+    /* Dark chat colors */
+    --user-bubble: 217 82% 52%;
+    --user-bubble-foreground: 210 40% 98%;
+    --ai-bubble: 222 24% 15%;
+    --ai-bubble-foreground: 210 30% 95%;
+
+    /* Dark gradients */
+    --gradient-primary: linear-gradient(135deg, hsl(222 50% 28%), hsl(217 85% 55%));
+    --gradient-subtle: linear-gradient(180deg, hsl(222 30% 11%), hsl(222 36% 7%));
+
+    --sidebar-background: 222 34% 9%;
+    --sidebar-foreground: 210 25% 92%;
+    --sidebar-primary: 217 85% 58%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 222 24% 16%;
+    --sidebar-accent-foreground: 210 25% 95%;
+    --sidebar-border: 222 22% 18%;
+    --sidebar-ring: 217 85% 58%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.35rem 0;
+  margin: 0.5rem 0;
+}
+
+.katex {
+  font-size: 1em;
+}

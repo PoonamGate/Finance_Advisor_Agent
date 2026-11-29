@@ -1,0 +1,269 @@
+import { useState } from "react";
+import ReactMarkdown, { type Components } from "react-markdown";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeRaw from "rehype-raw";
+import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
+import { cn } from "@/lib/utils";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { User, Bot, Copy, Check } from "lucide-react";
+
+export interface Message {
+  id: string;
+  content: string;
+  role: "user" | "assistant";
+  timestamp: Date;
+}
+
+interface ChatMessageProps {
+  message: Message;
+}
+
+const sanitizeSchema = {
+  ...defaultSchema,
+  attributes: {
+    ...defaultSchema.attributes,
+    code: [...(defaultSchema.attributes?.code || []), ["className"]],
+    span: [...(defaultSchema.attributes?.span || []), ["className"]],
+    div: [...(defaultSchema.attributes?.div || []), ["className"]],
+  },
+};
+
+/**
+ * Normalize LaTeX delimiters (\[...\] and \(...\)) to remark-math compatible $$...$$ and $...$
+ * while preserving fenced and inline code blocks.
+ * Also escapes standalone currency dollar signs (e.g., $100M, $2,500) so remark-math does not
+ * misinterpret two dollar prices in the same paragraph as a math expression.
+ */
+function preprocessMarkdown(raw: string): string {
+  const codeBlockRegex = /(```[\s\S]*?```|`[^`\n]+`)/g;
+  const parts = raw.split(codeBlockRegex);
+
+  return parts
+    .map((part, idx) => {
+      // Odd indices are code blocks / inline code — leave untouched
+      if (idx % 2 === 1) return part;
+
+      let text = part;
+      // Display math: \[ ... \] -> $$ ... $$
+      text = text.replace(/\\\[([\s\S]*?)\\\]/g, (_m, inner) => `\n$$\n${inner.trim()}\n$$\n`);
+      // Inline math: \( ... \) -> $ ... $
+      text = text.replace(/\\\(([\s\S]*?)\\\)/g, (_m, inner) => `$${inner.trim()}$`);
+
+      // Escape currency amounts like $100, $1,250.50, $45B unless followed by math syntax before next $
+      text = text.replace(
+        /(^|[^\w\\$])\$(\d[\d,]*(?:\.\d+)?(?:\s?(?:[BMKTbmkt]|bn|mn|tr))?)(?![^$\n]*[=^_\\{}])/g,
+        (_m, prefix, amount) => `${prefix}\\$${amount}`
+      );
+
+      return text;
+    })
+    .join("");
+}
+
+const markdownComponents: Components = {
+  h1: ({ children }) => (
+    <h1 className="text-lg font-bold text-foreground mt-4 mb-2 first:mt-0 border-b border-border/60 pb-1">
+      {children}
+    </h1>
+  ),
+  h2: ({ children }) => (
+    <h2 className="text-base font-bold text-foreground mt-4 mb-2 first:mt-0">
+      {children}
+    </h2>
+  ),
+  h3: ({ children }) => (
+    <h3 className="text-sm font-semibold text-foreground mt-3 mb-1.5 first:mt-0">
+      {children}
+    </h3>
+  ),
+  h4: ({ children }) => (
+    <h4 className="text-sm font-semibold text-foreground/90 mt-2.5 mb-1 first:mt-0">
+      {children}
+    </h4>
+  ),
+  p: ({ children }) => (
+    <p className="leading-relaxed my-2 first:mt-0 last:mb-0">{children}</p>
+  ),
+  ul: ({ children }) => (
+    <ul className="list-disc pl-5 my-2 space-y-1">{children}</ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="list-decimal pl-5 my-2 space-y-1">{children}</ol>
+  ),
+  li: ({ children }) => <li className="leading-relaxed">{children}</li>,
+  blockquote: ({ children }) => (
+    <blockquote className="border-l-4 border-cobalt bg-background/60 pl-3 pr-2 py-1.5 my-2.5 italic text-muted-foreground rounded-r">
+      {children}
+    </blockquote>
+  ),
+  hr: () => <hr className="my-3 border-border" />,
+  a: ({ href, children }) => (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-cobalt font-medium underline underline-offset-2 hover:text-cobalt-light break-all"
+    >
+      {children}
+    </a>
+  ),
+  table: ({ children }) => (
+    <div className="my-3 w-full overflow-x-auto rounded-lg border border-border bg-card shadow-sm">
+      <table className="w-full border-collapse text-left text-xs sm:text-sm">
+        {children}
+      </table>
+    </div>
+  ),
+  thead: ({ children }) => (
+    <thead className="bg-muted/80 text-foreground border-b border-border">
+      {children}
+    </thead>
+  ),
+  tbody: ({ children }) => (
+    <tbody className="divide-y divide-border/70">{children}</tbody>
+  ),
+  tr: ({ children }) => (
+    <tr className="even:bg-muted/25 hover:bg-muted/40 transition-colors">
+      {children}
+    </tr>
+  ),
+  th: ({ children }) => (
+    <th className="px-3 py-2.5 font-semibold text-foreground whitespace-nowrap">
+      {children}
+    </th>
+  ),
+  td: ({ children }) => (
+    <td className="px-3 py-2.5 align-top leading-relaxed min-w-[140px]">
+      {children}
+    </td>
+  ),
+  pre: ({ children }) => (
+    <pre className="my-3 p-3 rounded-lg bg-slate-950 text-slate-100 overflow-x-auto text-xs font-mono leading-relaxed">
+      {children}
+    </pre>
+  ),
+  code: ({ className, children, ...props }) => {
+    const isBlock = Boolean(className && className.includes("language-"));
+    if (isBlock) {
+      return (
+        <code className={cn("font-mono text-xs", className)} {...props}>
+          {children}
+        </code>
+      );
+    }
+    return (
+      <code
+        className="px-1.5 py-0.5 rounded bg-background/80 border border-border/60 font-mono text-xs text-foreground"
+        {...props}
+      >
+        {children}
+      </code>
+    );
+  },
+};
+
+export const ChatMessage = ({ message }: ChatMessageProps) => {
+  const isUser = message.role === "user";
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(message.content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Ignore clipboard errors
+    }
+  };
+
+  const formattedContent = isUser ? message.content : preprocessMarkdown(message.content);
+
+  return (
+    <div
+      className={cn(
+        "flex w-full gap-3 p-4 animate-fade-in",
+        isUser ? "justify-end" : "justify-start"
+      )}
+    >
+      {!isUser && (
+        <Avatar className="h-8 w-8 shrink-0 mt-0.5">
+          <AvatarFallback className="bg-cobalt text-white">
+            <Bot className="h-4 w-4" />
+          </AvatarFallback>
+        </Avatar>
+      )}
+
+      <div
+        className={cn(
+          "rounded-2xl px-4 py-3 text-sm shadow-sm min-w-0",
+          isUser
+            ? "max-w-[80%] bg-user-bubble text-user-bubble-foreground ml-auto"
+            : "max-w-[92%] sm:max-w-[86%] bg-ai-bubble text-ai-bubble-foreground mr-auto"
+        )}
+      >
+        {isUser ? (
+          <div className="whitespace-pre-wrap break-words leading-relaxed">
+            {message.content}
+          </div>
+        ) : (
+          <div className="break-words overflow-hidden">
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm, remarkMath]}
+              rehypePlugins={[
+                rehypeRaw,
+                [rehypeSanitize, sanitizeSchema],
+                rehypeKatex,
+              ]}
+              components={markdownComponents}
+            >
+              {formattedContent}
+            </ReactMarkdown>
+          </div>
+        )}
+
+        <div
+          className={cn(
+            "flex items-center gap-2 text-xs mt-2 opacity-70",
+            isUser ? "justify-end" : "justify-between"
+          )}
+        >
+          <span>
+            {message.timestamp.toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </span>
+          {!isUser && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={handleCopy}
+              className="h-6 w-6 hover:bg-background/50"
+              title="Copy response"
+              aria-label="Copy response"
+            >
+              {copied ? (
+                <Check className="h-3.5 w-3.5 text-cobalt" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {isUser && (
+        <Avatar className="h-8 w-8 shrink-0 mt-0.5">
+          <AvatarFallback className="bg-navy text-white">
+            <User className="h-4 w-4" />
+          </AvatarFallback>
+        </Avatar>
+      )}
+    </div>
+  );
+};
