@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import { useConversations } from "@/hooks/useConversations";
+import { API_BASE } from "@/lib/api";
 
 type AskResponse = {
   answer: string;
@@ -16,8 +17,6 @@ type AskResponse = {
   multilingual_info?: Record<string, unknown>;
   retrieved_documents?: unknown[];
 };
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 
 const Index = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -91,7 +90,7 @@ const Index = () => {
         title: "Request failed",
         description:
           error?.message ||
-          "Failed to reach the backend. Is it running on http://127.0.0.1:8000?",
+          `Failed to reach the backend at ${API_BASE}.`,
         variant: "destructive",
       });
     } finally {

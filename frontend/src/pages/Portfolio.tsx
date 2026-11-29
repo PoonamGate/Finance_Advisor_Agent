@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { API_BASE } from "@/lib/api";
 import {
   Wallet,
   TrendingUp,
@@ -20,8 +21,6 @@ import {
   ArrowUpRight,
   ArrowDownRight,
 } from "lucide-react";
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 
 interface Holding {
   ticker: string;

@@ -30,7 +30,7 @@ npm run dev
 
 ### Environment Variables
 
-Create a `.env` file in `frontend/` if your FastAPI backend runs on a custom host or port:
+By default, the frontend connects to the deployed backend (`https://finance-advisor-agent-pi.vercel.app`). Create a `.env` file in `frontend/` if you want to point to a local or custom backend:
 
 ```env
 VITE_API_BASE_URL=http://127.0.0.1:8000
