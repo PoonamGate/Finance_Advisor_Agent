@@ -192,10 +192,10 @@ export const ChatMessage = ({ message }: ChatMessageProps) => {
   const toolsUsed = message.meta?.tools_used || [];
 
   const formatToolLabel = (tool: string) => {
-    if (tool === "search_market_news_rag") return "Tool: Market News RAG";
-    if (tool === "get_live_stock_quote") return "Tool: Live Quote (yfinance)";
-    if (tool === "get_portfolio_summary") return "Tool: Portfolio State";
-    return `Tool: ${tool}`;
+    if (tool === "search_market_news_rag") return "Market News RAG";
+    if (tool === "get_live_stock_quote") return "Live Market Quote";
+    if (tool === "get_portfolio_summary") return "Portfolio Summary";
+    return tool;
   };
 
   return (
@@ -228,7 +228,7 @@ export const ChatMessage = ({ message }: ChatMessageProps) => {
                 variant="secondary"
                 className="text-[10px] font-medium px-2 py-0.5 bg-background/70 text-muted-foreground border border-border/70"
               >
-                Direct Reasoning (No RAG)
+                Agent Reasoning
               </Badge>
             ) : (
               toolsUsed.map((tool) => (

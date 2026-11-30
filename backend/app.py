@@ -213,7 +213,7 @@ def health():
         "status": "ok",
         "pipeline_ready": pipeline is not None,
         "portfolio_agent_ready": portfolio_agent is not None,
-        "rag_mode": "tool_only",
+        "architecture": "agentic_tool_calling",
         "retention_days": RETENTION_DAYS,
         "last_pulse_sync": last_sync_summary,
     }

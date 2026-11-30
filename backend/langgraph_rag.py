@@ -15,12 +15,10 @@ AGENT_TOOLS_SCHEMA: List[Dict[str, Any]] = [
         "function": {
             "name": "search_market_news_rag",
             "description": (
-                "Hybrid RAG retrieval tool over the 5-day Zerodha Pulse Indian/global market news vector index "
-                "(Qdrant Cloud Inference + BM25) and indexed financial documents. "
-                "Call ONLY when the user asks about recent/latest market news, current corporate announcements, "
-                "RBI/SEBI updates, IPOs, recent sector catalysts, or specific indexed documents. "
-                "DO NOT call for general finance formulas, valuation theory, trading indicator concepts, "
-                "risk/hedging explanations, greetings, or pure live share-price lookups."
+                "Search recent Zerodha Pulse market news (rolling 5-day window) and indexed financial documents "
+                "using Hybrid RAG (Qdrant Cloud Inference + BM25). "
+                "Use when the query asks about recent market news, corporate developments, "
+                "RBI/SEBI updates, IPOs, sector catalysts, or indexed documents."
             ),
             "parameters": {
                 "type": "object",
@@ -102,16 +100,16 @@ class AgentGraphState(TypedDict, total=False):
 
 class FinancialAgentGraph(ArchitecturalRAGPipeline):
     """
-    True Agentic AI LangGraph Orchestrator for FinSight Agent.
+    Agentic AI LangGraph Orchestrator for FinSight Agent.
 
     Workflow:
       multilingual_node -> agent_reason_node
                              ├─(tool_calls)─> tool_executor_node ─> agent_reason_node
-                             └─(direct/final)─> back_translate_node -> END
+                             └─(final)──────> back_translate_node -> END
 
-    RAG (`search_market_news_rag`) is strictly an on-demand tool invoked ONLY when the query
-    requires recent market news or indexed documents. Conceptual finance, math, strategy,
-    and general advisory questions are answered directly by the agent without invoking RAG.
+    Coordinates multilingual handling, autonomous financial reasoning, and specialized tools:
+    market news RAG (`search_market_news_rag`), live equity quotes (`get_live_stock_quote`),
+    and portfolio analytics (`get_portfolio_summary`).
     """
 
     def __init__(self, bm25_engine: Any, qdrant_engine: Any, multilingual_processor: Any):
@@ -175,24 +173,18 @@ class FinancialAgentGraph(ArchitecturalRAGPipeline):
         system_prompt = (
             "You are FinSight Agent, an agentic AI financial advisor, equity research analyst, and portfolio strategist "
             "built for analysts and traders.\n\n"
-            "You have 3 specialized tools:\n"
-            "1. `search_market_news_rag`: Hybrid RAG search over our 5-day Zerodha Pulse market-news vector database "
-            "(Qdrant Cloud Inference + BM25) and indexed financial documents.\n"
-            "2. `get_live_stock_quote`: Real-time equity price, 1D/5D returns, and currency lookup via Yahoo Finance (`yfinance`).\n"
-            "3. `get_portfolio_summary`: Current managed portfolio cash balance, holdings, P&L, and HITL trade history.\n\n"
-            "CRITICAL AGENTIC ROUTING RULES:\n"
-            "- ONLY invoke a tool when the user's question genuinely requires external/live data.\n"
-            "- If the user asks about financial concepts, valuation theory (e.g., EV/EBITDA, DCF, FCF yield), technical setups "
-            "(e.g., RSI divergence, ATR stops, volume profile), options/hedging mechanics, portfolio risk math, or general finance advice, "
-            "ANSWER DIRECTLY without calling `search_market_news_rag`.\n"
-            "- Invoke `search_market_news_rag` ONLY when the query asks about recent/latest news, market catalysts, "
-            "today's/this week's events, RBI/SEBI announcements, corporate news, or indexed filings.\n"
-            "- Invoke `get_live_stock_quote` when current market price or live 1D/5D performance is needed (append `.NS` for Indian NSE tickers if helpful).\n"
-            "- Invoke `get_portfolio_summary` when the user refers to their own portfolio, cash, holdings, or allocations.\n"
-            "- Be efficient: normally 1 tool call (e.g., a single `search_market_news_rag` or `get_live_stock_quote` call) is enough. "
-            "Once tool results are returned, immediately synthesize your final answer—do not repeatedly call the same tool.\n"
-            "- Format responses clearly in Markdown (headings, crisp bullet lists, comparison tables when helpful, and `$...$` / `$$...$$` for math). "
-            "If you used `search_market_news_rag` or `get_live_stock_quote`, cite concrete figures, headlines, dates, and sources returned by the tool."
+            "Available Tools:\n"
+            "1. `search_market_news_rag`: Search 5-day Zerodha Pulse market news and indexed financial documents via Hybrid RAG.\n"
+            "2. `get_live_stock_quote`: Fetch real-time equity price, 1D/5D returns, and currency conversion via Yahoo Finance (`yfinance`).\n"
+            "3. `get_portfolio_summary`: Inspect current portfolio cash balance, holdings, P&L, and HITL trade history.\n\n"
+            "Execution Guidelines:\n"
+            "- Call a tool only when the query requires live market pricing, recent news/documents, or portfolio state.\n"
+            "- Answer conceptual finance, valuation theory (e.g., EV/EBITDA, DCF, FCF yield), technical setups, options/hedging mechanics, and general advisory directly without invoking external search tools.\n"
+            "- Use `search_market_news_rag` when recent market news, events, regulatory updates, or indexed filings are needed.\n"
+            "- Use `get_live_stock_quote` when current stock prices or 1D/5D returns are needed (use `.NS` suffix for NSE symbols).\n"
+            "- Use `get_portfolio_summary` when the user asks about their holdings, cash, or portfolio state.\n"
+            "- Be efficient: normally 1 tool call is enough. Once tool results arrive, synthesize the final Markdown answer directly.\n"
+            "- Format responses clearly in Markdown (headings, bullet lists, tables, and `$...$` / `$$...$$` for math) and cite concrete figures, headlines, dates, and sources when tools are used."
         )
 
         initial_messages: List[Dict[str, Any]] = [

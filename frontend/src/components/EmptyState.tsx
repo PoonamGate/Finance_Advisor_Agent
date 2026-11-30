@@ -9,12 +9,12 @@ export const EmptyState = ({ onExampleClick }: EmptyStateProps) => {
   const examples = [
     {
       icon: TrendingUp,
-      title: "Valuation & Direct Financial Reasoning",
+      title: "Valuation & Financial Modeling",
       description: "Break down EV/EBITDA multiples, free cash flow yield, and when analysts prefer EV/EBITDA over P/E.",
     },
     {
       icon: CandlestickChart,
-      title: "Live Quotes & Market News (Agent Tools)",
+      title: "Market News & Catalysts",
       description: "What is the latest Zerodha Pulse news on RBI policy or Indian banking stocks today?",
     },
     {
@@ -24,8 +24,8 @@ export const EmptyState = ({ onExampleClick }: EmptyStateProps) => {
     },
     {
       icon: Landmark,
-      title: "Live Stock Check & Portfolio Context",
-      description: "Check the live share price of NVDA and summarize how it compares to my current portfolio.",
+      title: "Live Stock Quote & Portfolio Check",
+      description: "Check the live share price of NVDA and summarize how it fits alongside my current portfolio.",
     },
   ];
 
@@ -43,7 +43,7 @@ export const EmptyState = ({ onExampleClick }: EmptyStateProps) => {
               Welcome to FinSight Agent
             </h1>
             <p className="text-sm sm:text-lg text-muted-foreground px-1">
-              Your agentic AI financial advisor that reasons directly and selectively invokes Hybrid RAG news search, live Yahoo Finance quotes, and portfolio tools only when needed.
+              Your agentic AI financial advisor and portfolio intelligence workspace for analysts, portfolio managers, and traders.
             </p>
           </div>
         </div>
@@ -73,11 +73,11 @@ export const EmptyState = ({ onExampleClick }: EmptyStateProps) => {
 
         {/* Features */}
         <div className="text-xs sm:text-sm text-muted-foreground space-y-2">
-          <p className="font-medium">✨ LangGraph tool-calling agent · On-demand Hybrid RAG · Live yfinance · HITL Portfolio</p>
+          <p className="font-medium">✨ Powered by LangGraph Agents · Live Market Quotes · Market News RAG · HITL Portfolio</p>
           <div className="flex flex-wrap justify-center gap-3 sm:gap-4 text-xs">
-            <span>🧠 Direct Financial Reasoning</span>
-            <span>📰 On-Demand Pulse RAG Tool</span>
-            <span>📈 Live yfinance Quotes</span>
+            <span>🧠 Agentic Reasoning</span>
+            <span>📰 Market News RAG</span>
+            <span>📈 Live Equity Quotes</span>
             <span>🛡️ HITL Portfolio Control</span>
           </div>
         </div>

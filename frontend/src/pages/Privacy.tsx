@@ -45,7 +45,7 @@ const Privacy = () => {
               <div className="space-y-3 text-sm">
                 <p>We use the information processed by the application to:</p>
                 <ul className="list-disc pl-6 space-y-1">
-                  <li>Route queries across direct financial reasoning, on-demand market news RAG, and live market quotes</li>
+                  <li>Execute agentic workflows across reasoning, market news retrieval, live quotes, and portfolio analytics</li>
                   <li>Compute live portfolio valuations and Human-in-the-Loop (HITL) trade proposals</li>
                   <li>Ensure the reliability and integrity of the platform</li>
                 </ul>

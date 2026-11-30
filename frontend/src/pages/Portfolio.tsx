@@ -440,7 +440,7 @@ const Portfolio = () => {
                   </Badge>
                 </div>
                 <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-                  Live equity pricing via Yahoo Finance + on-demand Zerodha Pulse sentiment with Human-in-the-Loop approval.
+                  Agentic portfolio advisor combining live Yahoo Finance pricing, Zerodha Pulse news intelligence, and Human-in-the-Loop approval.
                 </p>
               </div>
               <Button
