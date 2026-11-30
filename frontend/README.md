@@ -1,17 +1,21 @@
 # FinSight Agent — Frontend
 
-**FinSight Agent** is the web workspace for an **Agentic AI Financial Advisor & Portfolio Manager** built for equity analysts, portfolio managers, and active traders. Hybrid RAG over market news is one tool inside a broader LangGraph-orchestrated agentic system with live Yahoo Finance (`yfinance`) pricing and Human-in-the-Loop (HITL) portfolio execution.
+**FinSight Agent** is the responsive web & mobile workspace for an **Agentic AI Financial Advisor & Portfolio Manager** built for equity analysts, portfolio managers, and active traders. Rather than running RAG on every message, the LangGraph backend treats Hybrid RAG as an **on-demand tool** alongside live Yahoo Finance (`yfinance`) quotes, portfolio context, and direct financial reasoning.
 
 ## Features
 
-- **Research & Advisory Chat (`/`)**: Query financial concepts, valuations, macro trends, technical trading setups, and recent market catalysts—rendered with full Markdown, GFM tables, and KaTeX LaTeX math.
-- **Agentic Portfolio Manager (`/portfolio`)**:
-  - Configure total capital (`XYZ`) and base currency (`INR` / `USD`).
-  - Ask for specific stock trades (*"Buy Tech Mahindra"*) or open-ended market discovery (*"Suggest which stocks to buy right now and how much amount?"*).
-  - **Human-in-the-Loop (HITL) Gate**: Review live `yfinance` pricing, 5-day Zerodha Pulse sentiment, and the agent's thesis—then **approve**, **reject**, or **override the suggested `X` (buy) or `Y` (sell) amount** before execution.
-- **Suggested Analyst & Trader Prompts**: Quick-start prompts for equity valuation, trading setups, portfolio hedging, and central bank/macro outlook.
-- **Collapsible Sidebar & Local History**: Responsive collapsible sidebar with multi-thread conversation history persisted in browser `localStorage` (no login required).
-- **Voice Input**: Built-in audio recording and multilingual speech-to-text transcription support.
+- **Agentic Research Chat (`/`) with Tool Telemetry**:
+  - Conceptual finance, valuation math, and trading strategy queries are answered directly (`Direct Reasoning (No RAG)` badge).
+  - Market-news and live-quote questions dynamically invoke **Market News RAG** (5-day Zerodha Pulse via Qdrant Cloud Inference + BM25), **Live Quote (`yfinance`)**, or **Portfolio State** tools, displayed as per-message badges.
+  - Full Markdown, GFM tables, and KaTeX LaTeX math rendering.
+- **Persistent Agentic Portfolio Manager (`/portfolio`)**:
+  - Auto-saves total capital (`XYZ`), base currency (`INR` / `USD`), cash balance, holdings, and HITL trade audit history in browser `localStorage` (`finsight_agent_portfolio_v1`) so user portfolio data persists across page refreshes and serverless cold starts.
+  - Re-values saved holdings with live `yfinance` pricing via `POST /portfolio/valuation` on every reload.
+  - **Human-in-the-Loop (HITL) Gate**: Review live quotes, Zerodha Pulse news sentiment, and the agent's thesis—then **approve**, **reject**, or **override the suggested `X` (buy) or `Y` (sell) amount**.
+- **Android & Mobile Responsive Interface**:
+  - Uses `100dvh`, `viewport-fit=cover`, and `interactive-widget=resizes-content` for clean Android Chrome soft-keyboard handling.
+  - Touch-friendly drawer navigation, mobile delete buttons, stacked mobile forms, scrollable Markdown tables, and dedicated mobile holding cards (`md:hidden`) alongside desktop tables.
+- **Collapsible Sidebar, Local History & Voice Input**: Multi-thread chat history in `localStorage` and built-in audio recording/transcription.
 
 ## Tech Stack
 

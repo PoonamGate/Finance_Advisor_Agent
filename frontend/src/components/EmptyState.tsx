@@ -9,61 +9,61 @@ export const EmptyState = ({ onExampleClick }: EmptyStateProps) => {
   const examples = [
     {
       icon: TrendingUp,
-      title: "Equity & Valuation Analysis",
-      description: "Break down EV/EBITDA multiples, free cash flow trends, and margin risks in Q3 tech earnings.",
+      title: "Valuation & Direct Financial Reasoning",
+      description: "Break down EV/EBITDA multiples, free cash flow yield, and when analysts prefer EV/EBITDA over P/E.",
     },
     {
       icon: CandlestickChart,
-      title: "Trading Setups & Technicals",
-      description: "How should a swing trader combine RSI divergence, volume profile, and ATR-based stop losses?",
+      title: "Live Quotes & Market News (Agent Tools)",
+      description: "What is the latest Zerodha Pulse news on RBI policy or Indian banking stocks today?",
     },
     {
       icon: ShieldAlert,
-      title: "Portfolio Risk & Hedging",
-      description: "What hedging strategies using index options or Treasury duration protect an equity book against rate shocks?",
+      title: "Trading Setups & Risk Management",
+      description: "How should a swing trader combine RSI divergence, volume profile, and ATR-based stop losses?",
     },
     {
       icon: Landmark,
-      title: "Macro & Central Bank Outlook",
-      description: "How do yield curve shifts and central bank rate expectations impact financials, REITs, and growth stocks?",
+      title: "Live Stock Check & Portfolio Context",
+      description: "Check the live share price of NVDA and summarize how it compares to my current portfolio.",
     },
   ];
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto">
-      <div className="min-h-full flex items-center justify-center p-4 sm:p-8">
-        <div className="max-w-2xl w-full text-center space-y-8 py-4">
+      <div className="min-h-full flex items-center justify-center p-3 sm:p-8">
+        <div className="max-w-2xl w-full text-center space-y-5 sm:space-y-8 py-2 sm:py-4">
         {/* Logo and Title */}
-        <div className="space-y-4">
-          <div className="h-16 w-16 mx-auto rounded-full bg-gradient-primary flex items-center justify-center shadow-md">
-            <TrendingUp className="h-8 w-8 text-white" />
+        <div className="space-y-3 sm:space-y-4">
+          <div className="h-12 w-12 sm:h-16 sm:w-16 mx-auto rounded-full bg-gradient-primary flex items-center justify-center shadow-md">
+            <TrendingUp className="h-6 w-6 sm:h-8 sm:w-8 text-white" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-foreground mb-2">
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-1.5 sm:mb-2">
               Welcome to FinSight Agent
             </h1>
-            <p className="text-lg text-muted-foreground">
-              Your agentic AI financial advisor and portfolio intelligence workspace built for analysts and traders.
+            <p className="text-sm sm:text-lg text-muted-foreground px-1">
+              Your agentic AI financial advisor that reasons directly and selectively invokes Hybrid RAG news search, live Yahoo Finance quotes, and portfolio tools only when needed.
             </p>
           </div>
         </div>
 
         {/* Example Questions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
           {examples.map((example, index) => {
             const Icon = example.icon;
             return (
               <Button
                 key={index}
                 variant="outline"
-                className="h-auto p-4 flex flex-col items-start space-y-2 hover:bg-accent transition-colors whitespace-normal text-left"
+                className="h-auto p-3.5 sm:p-4 flex flex-col items-start space-y-1.5 sm:space-y-2 hover:bg-accent transition-colors whitespace-normal text-left"
                 onClick={() => onExampleClick(example.description)}
               >
                 <div className="flex items-center gap-2 w-full">
-                  <Icon className="h-5 w-5 text-cobalt shrink-0" />
-                  <span className="font-medium text-sm text-left">{example.title}</span>
+                  <Icon className="h-4 w-4 sm:h-5 sm:w-5 text-cobalt shrink-0" />
+                  <span className="font-medium text-xs sm:text-sm text-left">{example.title}</span>
                 </div>
-                <p className="text-xs text-muted-foreground text-left">
+                <p className="text-xs text-muted-foreground text-left leading-relaxed">
                   {example.description}
                 </p>
               </Button>
@@ -72,13 +72,13 @@ export const EmptyState = ({ onExampleClick }: EmptyStateProps) => {
         </div>
 
         {/* Features */}
-        <div className="text-sm text-muted-foreground space-y-2">
-          <p className="font-medium">✨ Powered by LangGraph agentic workflows, live market data &amp; news RAG</p>
-          <div className="flex flex-wrap justify-center gap-4 text-xs">
-            <span>📊 Equity Research</span>
-            <span>📈 Trading Signals</span>
-            <span>🛡️ Risk &amp; Hedging</span>
-            <span>🏦 Macro &amp; Rates</span>
+        <div className="text-xs sm:text-sm text-muted-foreground space-y-2">
+          <p className="font-medium">✨ LangGraph tool-calling agent · On-demand Hybrid RAG · Live yfinance · HITL Portfolio</p>
+          <div className="flex flex-wrap justify-center gap-3 sm:gap-4 text-xs">
+            <span>🧠 Direct Financial Reasoning</span>
+            <span>📰 On-Demand Pulse RAG Tool</span>
+            <span>📈 Live yfinance Quotes</span>
+            <span>🛡️ HITL Portfolio Control</span>
           </div>
         </div>
         </div>

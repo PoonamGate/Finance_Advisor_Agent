@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from engine import BM25SearchEngine, QdrantSearchEngine
-from langgraph_rag import LangGraphRAGPipeline
+from langgraph_rag import FinancialAgentGraph, LangGraphRAGPipeline
 from main import MultilingualProcessor
 from portfolio_agent import PortfolioAgentGraph
 from portfolio_store import get_portfolio_snapshot, set_portfolio_capital
@@ -145,11 +145,11 @@ async def _startup():
         await bm25_engine.fit([])
 
     multilingual_processor = MultilingualProcessor()
-    pipeline = LangGraphRAGPipeline(bm25_engine, qdrant_engine, multilingual_processor)
+    pipeline = FinancialAgentGraph(bm25_engine, qdrant_engine, multilingual_processor)
     portfolio_agent = PortfolioAgentGraph(qdrant_engine)
     if not is_serverless:
         sync_task = asyncio.create_task(_daily_pulse_sync_loop())
-    print(f"✓ LangGraph RAG & HITL Portfolio Agent ready (Qdrant Cloud Inference, {RETENTION_DAYS}-day retention)")
+    print(f"✓ LangGraph Tool-Calling Agent & HITL Portfolio Agent ready (Qdrant Cloud Inference, {RETENTION_DAYS}-day retention)")
 
 
 @app.on_event("shutdown")
@@ -166,10 +166,15 @@ async def _shutdown():
 # ------------ Schemas ------------
 class AskRequest(BaseModel):
     query: str
+    portfolio_state: Optional[Dict[str, Any]] = None
 
 
 class AskResponse(BaseModel):
     answer: str
+    rag_used: bool = False
+    tools_used: Optional[List[str]] = None
+    agent_mode: Optional[str] = None
+    live_quotes: Optional[List[Dict[str, Any]]] = None
     query_analysis: Optional[Dict[str, Any]] = None
     performance: Optional[Dict[str, Any]] = None
     economics: Optional[Dict[str, Any]] = None
@@ -177,20 +182,28 @@ class AskResponse(BaseModel):
     retrieved_documents: Optional[List[Dict[str, Any]]] = None
 
 
+class PortfolioValuationRequest(BaseModel):
+    portfolio_state: Optional[Dict[str, Any]] = None
+
+
 class SetCapitalRequest(BaseModel):
     total_capital: float
     currency: Optional[str] = "INR"
     reset_holdings: bool = False
+    portfolio_state: Optional[Dict[str, Any]] = None
 
 
 class PortfolioProposeRequest(BaseModel):
     query: str
+    portfolio_state: Optional[Dict[str, Any]] = None
 
 
 class PortfolioApproveRequest(BaseModel):
     thread_id: str
     decision: Literal["approve", "reject"]
     amount: Optional[float] = None
+    proposal: Optional[Dict[str, Any]] = None
+    portfolio_state: Optional[Dict[str, Any]] = None
 
 
 # ------------ Endpoints ------------
@@ -200,6 +213,7 @@ def health():
         "status": "ok",
         "pipeline_ready": pipeline is not None,
         "portfolio_agent_ready": portfolio_agent is not None,
+        "rag_mode": "tool_only",
         "retention_days": RETENTION_DAYS,
         "last_pulse_sync": last_sync_summary,
     }
@@ -224,11 +238,15 @@ async def trigger_news_sync():
 async def ask(payload: AskRequest):
     global pipeline
     if pipeline is None:
-        return {"answer": "⚠️ Pipeline not initialized"}
+        return {"answer": "⚠️ Pipeline not initialized", "rag_used": False, "tools_used": []}
 
-    result = await pipeline.invoke(payload.query)
+    result = await pipeline.invoke(payload.query, portfolio_state=payload.portfolio_state)
     return {
         "answer": result.get("answer", ""),
+        "rag_used": bool(result.get("rag_used", False)),
+        "tools_used": result.get("tools_used", []),
+        "agent_mode": result.get("agent_mode"),
+        "live_quotes": result.get("live_quotes"),
         "query_analysis": result.get("query_analysis"),
         "performance": result.get("performance"),
         "economics": result.get("economics"),
@@ -244,19 +262,29 @@ async def get_portfolio():
     return await loop.run_in_executor(None, get_portfolio_snapshot)
 
 
+@app.post("/portfolio/valuation")
+async def get_portfolio_valuation(payload: PortfolioValuationRequest):
+    """Re-value a persisted client portfolio state using live yfinance prices."""
+    loop = asyncio.get_running_loop()
+    return await loop.run_in_executor(
+        None, lambda: get_portfolio_snapshot(payload.portfolio_state)
+    )
+
+
 @app.post("/portfolio/capital")
 async def update_capital(payload: SetCapitalRequest):
     try:
         loop = asyncio.get_running_loop()
-        await loop.run_in_executor(
+        updated = await loop.run_in_executor(
             None,
             lambda: set_portfolio_capital(
                 total_capital=payload.total_capital,
                 currency=payload.currency,
                 reset_holdings=payload.reset_holdings,
+                portfolio_data=payload.portfolio_state,
             ),
         )
-        return await loop.run_in_executor(None, get_portfolio_snapshot)
+        return await loop.run_in_executor(None, lambda: get_portfolio_snapshot(updated))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -268,7 +296,7 @@ async def propose_portfolio_trade(payload: PortfolioProposeRequest):
         raise HTTPException(status_code=503, detail="Portfolio agent not initialized")
     if not payload.query.strip():
         raise HTTPException(status_code=400, detail="Query cannot be empty")
-    return await portfolio_agent.propose(payload.query)
+    return await portfolio_agent.propose(payload.query, portfolio_state=payload.portfolio_state)
 
 
 @app.post("/portfolio/agent/approve")
@@ -278,8 +306,13 @@ async def approve_portfolio_trade(payload: PortfolioApproveRequest):
         raise HTTPException(status_code=503, detail="Portfolio agent not initialized")
     if payload.decision == "approve" and payload.amount is not None and payload.amount <= 0:
         raise HTTPException(status_code=400, detail="Override amount must be greater than 0")
-    return await portfolio_agent.resume(
-        thread_id=payload.thread_id,
-        decision=payload.decision,
-        amount=payload.amount,
-    )
+    try:
+        return await portfolio_agent.resume(
+            thread_id=payload.thread_id,
+            decision=payload.decision,
+            amount=payload.amount,
+            proposal=payload.proposal,
+            portfolio_state=payload.portfolio_state,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))

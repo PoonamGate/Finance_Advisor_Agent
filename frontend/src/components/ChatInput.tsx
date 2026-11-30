@@ -80,16 +80,19 @@ export const ChatInput = ({ onSendMessage, isLoading = false, disabled = false }
   };
 
   return (
-    <div className="border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <form onSubmit={handleSubmit} className="flex gap-2 p-4">
-        <div className="flex-1 relative">
+    <div className="border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 shrink-0">
+      <form
+        onSubmit={handleSubmit}
+        className="flex items-end gap-1.5 sm:gap-2 px-2.5 py-2.5 sm:p-4 pb-[max(0.625rem,env(safe-area-inset-bottom))]"
+      >
+        <div className="flex-1 relative min-w-0">
           <Textarea
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask FinSight Agent about equities, market catalysts, macro trends, or trading setups..."
+            placeholder="Ask FinSight Agent about markets, news catalysts, valuations, or portfolio..."
             className={cn(
-              "min-h-[44px] max-h-32 resize-none pr-12 bg-input border-border",
+              "min-h-[42px] max-h-32 resize-none pr-3 sm:pr-4 bg-input border-border text-base sm:text-sm",
               "focus:ring-2 focus:ring-ring focus:border-transparent"
             )}
             disabled={disabled || isLoading}

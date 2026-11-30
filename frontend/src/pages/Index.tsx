@@ -8,9 +8,14 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
 import { useConversations } from "@/hooks/useConversations";
 import { API_BASE } from "@/lib/api";
+import { loadStoredPortfolio } from "@/lib/portfolioStorage";
 
 type AskResponse = {
   answer: string;
+  rag_used?: boolean;
+  tools_used?: string[];
+  agent_mode?: string;
+  live_quotes?: unknown[];
   query_analysis?: Record<string, unknown>;
   performance?: Record<string, unknown>;
   economics?: Record<string, unknown>;
@@ -64,11 +69,15 @@ const Index = () => {
       // Add user message instantly
       await addMessage(conversation.id, content, "user");
 
-      // Call your local backend
+      // Call backend agentic orchestrator (passing locally saved portfolio if available)
+      const savedPortfolio = loadStoredPortfolio();
       const res = await fetch(`${API_BASE}/ask`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: content }),
+        body: JSON.stringify({
+          query: content,
+          ...(savedPortfolio ? { portfolio_state: savedPortfolio } : {}),
+        }),
       });
 
       if (!res.ok) {
@@ -82,8 +91,12 @@ const Index = () => {
         (data?.answer && String(data.answer).trim()) ||
         "Sorry, I couldn't generate an answer.";
 
-      // Add assistant message
-      await addMessage(conversation.id, aiResponse, "assistant");
+      // Add assistant message with agent routing/tool metadata
+      await addMessage(conversation.id, aiResponse, "assistant", {
+        rag_used: Boolean(data?.rag_used),
+        tools_used: Array.isArray(data?.tools_used) ? data.tools_used : [],
+        agent_mode: data?.agent_mode,
+      });
     } catch (error: any) {
       console.error(error);
       toast({
@@ -143,6 +156,7 @@ const Index = () => {
                       content: message.content,
                       role: message.role,
                       timestamp: new Date(message.created_at),
+                      meta: message.meta,
                     }}
                   />
                 ))}

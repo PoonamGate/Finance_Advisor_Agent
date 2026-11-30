@@ -7,12 +7,19 @@ export interface Conversation {
   updated_at: string;
 }
 
+export interface ChatMessageMeta {
+  rag_used?: boolean;
+  tools_used?: string[];
+  agent_mode?: string;
+}
+
 export interface ChatMessage {
   id: string;
   conversation_id: string;
   content: string;
   role: 'user' | 'assistant';
   created_at: string;
+  meta?: ChatMessageMeta;
 }
 
 interface ConversationsContextType {
@@ -22,7 +29,12 @@ interface ConversationsContextType {
   loading: boolean;
   loadConversations: () => Promise<void>;
   createConversation: (title: string) => Promise<Conversation | null>;
-  addMessage: (conversationId: string, content: string, role: 'user' | 'assistant') => Promise<ChatMessage | null>;
+  addMessage: (
+    conversationId: string,
+    content: string,
+    role: 'user' | 'assistant',
+    meta?: ChatMessageMeta
+  ) => Promise<ChatMessage | null>;
   deleteConversation: (conversationId: string) => Promise<void>;
   selectConversation: (conversation: Conversation) => Promise<void>;
   startNewConversation: () => void;
@@ -113,7 +125,8 @@ export const ConversationsProvider = ({ children }: { children: ReactNode }) => 
     async (
       conversationId: string,
       content: string,
-      role: 'user' | 'assistant'
+      role: 'user' | 'assistant',
+      meta?: ChatMessageMeta
     ): Promise<ChatMessage | null> => {
       const now = new Date().toISOString();
       const newMessage: ChatMessage = {
@@ -122,6 +135,7 @@ export const ConversationsProvider = ({ children }: { children: ReactNode }) => 
         content,
         role,
         created_at: now,
+        ...(meta ? { meta } : {}),
       };
 
       setAllMessages((prev) => [...prev, newMessage]);

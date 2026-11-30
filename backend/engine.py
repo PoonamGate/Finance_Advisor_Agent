@@ -268,6 +268,66 @@ class GroqLLM:
             print(f"Error generating response with Groq: {e}")
             return "I apologize, but I'm unable to generate a response at the moment."
 
+    async def generate_with_tools(
+        self,
+        messages: List[Dict[str, Any]],
+        tools: Optional[List[Dict[str, Any]]] = None,
+        tool_choice: str = "auto",
+        **kwargs,
+    ) -> Dict[str, Any]:
+        """Generate a chat completion with native OpenAI-compatible tool calling support."""
+        try:
+            loop = asyncio.get_running_loop()
+            create_kwargs: Dict[str, Any] = {
+                "model": self.model,
+                "messages": messages,
+                "temperature": kwargs.get("temperature", 0.25),
+                "max_tokens": kwargs.get("max_tokens", 4096),
+            }
+            if tools:
+                create_kwargs["tools"] = tools
+                create_kwargs["tool_choice"] = tool_choice
+
+            response = await loop.run_in_executor(
+                None,
+                lambda: self.client.chat.completions.create(**create_kwargs),
+            )
+            msg = response.choices[0].message
+            raw_calls = getattr(msg, "tool_calls", None) or []
+            parsed_calls: List[Dict[str, Any]] = []
+            for tc in raw_calls:
+                fn = getattr(tc, "function", None)
+                name = getattr(fn, "name", "") if fn else ""
+                args_str = getattr(fn, "arguments", "{}") if fn else "{}"
+                try:
+                    args = json.loads(args_str) if isinstance(args_str, str) else (args_str or {})
+                except Exception:
+                    args = {}
+                parsed_calls.append(
+                    {
+                        "id": getattr(tc, "id", f"call_{len(parsed_calls)}"),
+                        "name": name,
+                        "arguments": args if isinstance(args, dict) else {},
+                        "raw_arguments": args_str if isinstance(args_str, str) else json.dumps(args),
+                    }
+                )
+
+            return {
+                "content": msg.content or "",
+                "tool_calls": parsed_calls,
+            }
+        except Exception as e:
+            print(f"Error generating tool-assisted response with Groq: {e}")
+            fallback = await self.generate(
+                [
+                    {"role": m.get("role", "user"), "content": str(m.get("content", ""))}
+                    for m in messages
+                    if m.get("role") in ("system", "user", "assistant")
+                ],
+                **kwargs,
+            )
+            return {"content": fallback, "tool_calls": []}
+
 
 class GeminiLLM:
     """Gemini 1.5 Flash LLM wrapper"""

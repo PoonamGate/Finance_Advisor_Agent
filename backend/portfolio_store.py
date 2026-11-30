@@ -38,7 +38,68 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def load_portfolio() -> Dict[str, Any]:
+def normalize_portfolio_data(data: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Sanitize a client-supplied or disk-loaded portfolio dict into canonical storage shape."""
+    if not isinstance(data, dict):
+        return json.loads(json.dumps(DEFAULT_PORTFOLIO))
+
+    raw_holdings = data.get("holdings")
+    clean_holdings: Dict[str, Dict[str, Any]] = {}
+    if isinstance(raw_holdings, dict):
+        for ticker, h in raw_holdings.items():
+            if not isinstance(h, dict):
+                continue
+            sym = str(h.get("ticker") or ticker).strip().upper()
+            shares = float(h.get("shares", 0.0) or 0.0)
+            if not sym or shares <= 0:
+                continue
+            avg_buy = float(h.get("avg_buy_price", 0.0) or 0.0)
+            invested = float(h.get("invested_amount", shares * avg_buy) or 0.0)
+            clean_holdings[sym] = {
+                "ticker": sym,
+                "company_name": str(h.get("company_name") or sym),
+                "shares": round(shares, 6),
+                "avg_buy_price": round(avg_buy, 4),
+                "native_currency": str(h.get("native_currency") or "INR").upper(),
+                "invested_amount": round(invested, 2),
+                "updated_at": h.get("updated_at") or _now_iso(),
+            }
+    elif isinstance(raw_holdings, list):
+        # Also allow snapshot-style holdings list from frontend localStorage
+        for h in raw_holdings:
+            if not isinstance(h, dict):
+                continue
+            sym = str(h.get("ticker") or "").strip().upper()
+            shares = float(h.get("shares", 0.0) or 0.0)
+            if not sym or shares <= 0:
+                continue
+            avg_buy = float(h.get("avg_buy_price", 0.0) or 0.0)
+            invested = float(h.get("invested_amount", shares * avg_buy) or 0.0)
+            clean_holdings[sym] = {
+                "ticker": sym,
+                "company_name": str(h.get("company_name") or sym),
+                "shares": round(shares, 6),
+                "avg_buy_price": round(avg_buy, 4),
+                "native_currency": str(h.get("native_currency") or "INR").upper(),
+                "invested_amount": round(invested, 2),
+                "updated_at": h.get("updated_at") or _now_iso(),
+            }
+
+    raw_txs = data.get("transactions")
+    clean_txs = list(raw_txs[:100]) if isinstance(raw_txs, list) else []
+
+    return {
+        "currency": str(data.get("currency") or "INR").upper(),
+        "initial_capital": round(float(data.get("initial_capital", 100000.0) or 0.0), 2),
+        "cash_balance": round(float(data.get("cash_balance", 100000.0) or 0.0), 2),
+        "holdings": clean_holdings,
+        "transactions": clean_txs,
+    }
+
+
+def load_portfolio(portfolio_data: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    if portfolio_data is not None:
+        return normalize_portfolio_data(portfolio_data)
     with _file_lock:
         if not os.path.exists(PORTFOLIO_FILE):
             save_portfolio_unlocked(DEFAULT_PORTFOLIO)
@@ -46,13 +107,7 @@ def load_portfolio() -> Dict[str, Any]:
         try:
             with open(PORTFOLIO_FILE, "r", encoding="utf-8") as f:
                 data = json.load(f)
-            return {
-                "currency": data.get("currency", "INR"),
-                "initial_capital": float(data.get("initial_capital", 100000.0)),
-                "cash_balance": float(data.get("cash_balance", 100000.0)),
-                "holdings": data.get("holdings", {}),
-                "transactions": data.get("transactions", []),
-            }
+            return normalize_portfolio_data(data)
         except Exception:
             return json.loads(json.dumps(DEFAULT_PORTFOLIO))
 
@@ -73,13 +128,14 @@ def set_portfolio_capital(
     total_capital: float,
     currency: Optional[str] = None,
     reset_holdings: bool = False,
+    portfolio_data: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Update user's total capital / available cash."""
     if total_capital < 0:
         raise ValueError("Capital cannot be negative.")
 
     with _file_lock:
-        data = _load_unlocked()
+        data = normalize_portfolio_data(portfolio_data) if portfolio_data is not None else _load_unlocked()
         if currency:
             data["currency"] = currency.upper()
 
@@ -257,6 +313,7 @@ def execute_portfolio_trade(
     sentiment: str,
     reason: str,
     decision: str = "approve",
+    portfolio_data: Optional[Dict[str, Any]] = None,
 ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     """
     Apply an approved BUY/SELL trade or log a rejected trade to portfolio_data.json.
@@ -267,7 +324,7 @@ def execute_portfolio_trade(
         raise ValueError(f"Unsupported trade action: {action}")
 
     with _file_lock:
-        data = _load_unlocked()
+        data = normalize_portfolio_data(portfolio_data) if portfolio_data is not None else _load_unlocked()
         holdings = data["holdings"]
         cash = float(data["cash_balance"])
         tx_id = str(uuid.uuid4())[:8]
@@ -388,9 +445,9 @@ def execute_portfolio_trade(
         return tx, data
 
 
-def get_portfolio_snapshot() -> Dict[str, Any]:
+def get_portfolio_snapshot(portfolio_data: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Return portfolio with live yfinance valuations for all current holdings."""
-    data = load_portfolio()
+    data = load_portfolio(portfolio_data)
     portfolio_currency = data.get("currency", "INR")
     cash_balance = float(data.get("cash_balance", 0.0))
     initial_capital = float(data.get("initial_capital", 0.0))

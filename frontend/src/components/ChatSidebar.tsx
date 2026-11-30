@@ -54,7 +54,7 @@ export const ChatSidebar = ({
       {/* Sidebar */}
       <aside
         className={cn(
-          "fixed left-0 top-0 h-full w-72 sm:w-80 bg-background border-r z-50 transform transition-all duration-200 ease-in-out overflow-hidden shrink-0",
+          "fixed left-0 top-0 h-[100dvh] lg:h-full w-[85vw] max-w-80 sm:w-80 bg-background border-r z-50 transform transition-all duration-200 ease-in-out overflow-hidden shrink-0",
           "lg:relative lg:transform-none lg:z-auto",
           isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
           isCollapsed ? "lg:w-0 lg:border-r-0 lg:pointer-events-none" : "lg:w-80",
@@ -62,7 +62,7 @@ export const ChatSidebar = ({
         )}
         aria-hidden={isCollapsed ? true : undefined}
       >
-        <div className="flex flex-col h-full w-72 sm:w-80">
+        <div className="flex flex-col h-full w-full">
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b shrink-0">
             <div className="flex items-center gap-2">
@@ -137,10 +137,11 @@ export const ChatSidebar = ({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 p-0 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity"
                       onClick={(e) => handleDeleteConversation(e, conversation.id)}
+                      aria-label="Delete conversation"
                     >
-                      <Trash2 className="h-3 w-3 text-destructive" />
+                      <Trash2 className="h-3.5 w-3.5 text-destructive" />
                     </Button>
                   </div>
                 ))}

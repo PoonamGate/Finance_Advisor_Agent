@@ -44,6 +44,7 @@ class PortfolioAgentState(TypedDict, total=False):
     human_decision: Optional[Dict[str, Any]]
     execution_result: Optional[Dict[str, Any]]
     portfolio_snapshot: Optional[Dict[str, Any]]
+    portfolio_state: Optional[Dict[str, Any]]
     status: str
 
 
@@ -270,7 +271,7 @@ class PortfolioAgentGraph:
         to discover actionable BUY (positive news) or SELL (negative news) stock candidates and
         resolve them to exact Yahoo Finance ticker symbols via LLM reasoning.
         """
-        portfolio = load_portfolio()
+        portfolio = load_portfolio(state.get("portfolio_state"))
         portfolio_currency = portfolio.get("currency", "INR")
         cash_balance = float(portfolio.get("cash_balance", 0.0))
         holdings = portfolio.get("holdings", {})
@@ -427,7 +428,7 @@ class PortfolioAgentGraph:
         Fetch live stock pricing via yfinance for the primary candidate (or backup candidates in discovery mode),
         along with current portfolio cash balance and existing holding valuation.
         """
-        portfolio = load_portfolio()
+        portfolio = load_portfolio(state.get("portfolio_state"))
         portfolio_currency = portfolio.get("currency", "INR")
         cash_balance = float(portfolio.get("cash_balance", 0.0))
 
@@ -712,13 +713,14 @@ class PortfolioAgentGraph:
         decision_obj = state.get("human_decision") or {}
         decision = str(decision_obj.get("decision", "reject")).lower()
         quote = state["quote"]
+        portfolio_state = decision_obj.get("portfolio_state") or state.get("portfolio_state")
 
         custom_amount = decision_obj.get("amount")
         final_amount = float(custom_amount) if custom_amount is not None else float(state["suggested_amount"])
 
         try:
             loop = asyncio.get_running_loop()
-            tx, _ = await loop.run_in_executor(
+            tx, updated_data = await loop.run_in_executor(
                 None,
                 lambda: execute_portfolio_trade(
                     action=state["recommended_action"],
@@ -732,9 +734,10 @@ class PortfolioAgentGraph:
                     sentiment=state["sentiment"],
                     reason=state["rationale"],
                     decision=decision,
+                    portfolio_data=portfolio_state,
                 ),
             )
-            snapshot = await loop.run_in_executor(None, get_portfolio_snapshot)
+            snapshot = await loop.run_in_executor(None, lambda: get_portfolio_snapshot(updated_data))
             return {
                 "execution_result": tx,
                 "portfolio_snapshot": snapshot,
@@ -742,7 +745,7 @@ class PortfolioAgentGraph:
                 "error": None,
             }
         except Exception as e:
-            snapshot = get_portfolio_snapshot()
+            snapshot = get_portfolio_snapshot(portfolio_state)
             return {
                 "execution_result": None,
                 "portfolio_snapshot": snapshot,
@@ -750,14 +753,22 @@ class PortfolioAgentGraph:
                 "error": str(e),
             }
 
-    async def propose(self, user_request: str) -> Dict[str, Any]:
+    async def propose(
+        self,
+        user_request: str,
+        portfolio_state: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
         """Run the LangGraph discovery/analysis workflow and pause at the HITL approval gate."""
         thread_id = str(uuid.uuid4())
         config = {"configurable": {"thread_id": thread_id}}
-        result = await self.graph.ainvoke(
-            {"user_request": user_request, "thread_id": thread_id},
-            config=config,
-        )
+        initial_state: PortfolioAgentState = {
+            "user_request": user_request,
+            "thread_id": thread_id,
+        }
+        if portfolio_state is not None:
+            initial_state["portfolio_state"] = portfolio_state
+
+        result = await self.graph.ainvoke(initial_state, config=config)
 
         interrupts = result.get("__interrupt__") or []
         if interrupts:
@@ -782,18 +793,62 @@ class PortfolioAgentGraph:
         thread_id: str,
         decision: Literal["approve", "reject"],
         amount: Optional[float] = None,
+        proposal: Optional[Dict[str, Any]] = None,
+        portfolio_state: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        """Resume a paused HITL graph thread with approve/reject and optional overridden X/Y amount."""
+        """Resume a paused HITL graph thread (or stateless fallback proposal) with approve/reject and X/Y amount."""
         config = {"configurable": {"thread_id": thread_id}}
         resume_payload: Dict[str, Any] = {"decision": decision}
         if amount is not None:
             resume_payload["amount"] = float(amount)
+        if portfolio_state is not None:
+            resume_payload["portfolio_state"] = portfolio_state
 
-        result = await self.graph.ainvoke(Command(resume=resume_payload), config=config)
-        return {
-            "status": result.get("status", "executed"),
-            "thread_id": thread_id,
-            "error": result.get("error"),
-            "transaction": result.get("execution_result"),
-            "portfolio": result.get("portfolio_snapshot"),
-        }
+        # Check if thread exists in local checkpointer; on stateless serverless workers another instance may serve /approve
+        has_checkpoint = False
+        try:
+            snap = self.graph.get_state(config)
+            has_checkpoint = bool(snap and (snap.next or snap.values))
+        except Exception:
+            has_checkpoint = False
+
+        if has_checkpoint:
+            result = await self.graph.ainvoke(Command(resume=resume_payload), config=config)
+            return {
+                "status": result.get("status", "executed"),
+                "thread_id": thread_id,
+                "error": result.get("error"),
+                "transaction": result.get("execution_result"),
+                "portfolio": result.get("portfolio_snapshot"),
+            }
+
+        if proposal:
+            # Stateless HITL resume fallback using client-supplied proposal + portfolio_state
+            fallback_state: PortfolioAgentState = {
+                "thread_id": thread_id,
+                "recommended_action": str(proposal.get("action") or "BUY").upper(),
+                "suggested_amount": float(proposal.get("suggested_amount") or 0.0),
+                "sentiment": str(proposal.get("sentiment") or "neutral"),
+                "rationale": str(proposal.get("rationale") or ""),
+                "portfolio_state": portfolio_state,
+                "human_decision": resume_payload,
+                "quote": {
+                    "ticker": proposal.get("ticker", ""),
+                    "company_name": proposal.get("company_name", proposal.get("ticker", "")),
+                    "price_in_portfolio_currency": float(proposal.get("price_in_portfolio_currency") or 0.0),
+                    "native_price": float(proposal.get("native_price") or 0.0),
+                    "native_currency": str(proposal.get("native_currency") or "INR"),
+                },
+            }
+            res = await self._execute_trade_node(fallback_state)
+            return {
+                "status": res.get("status", "executed"),
+                "thread_id": thread_id,
+                "error": res.get("error"),
+                "transaction": res.get("execution_result"),
+                "portfolio": res.get("portfolio_snapshot"),
+            }
+
+        raise ValueError(
+            "Trade session expired or ran on a different server instance without proposal context. Please re-analyze the trade."
+        )
