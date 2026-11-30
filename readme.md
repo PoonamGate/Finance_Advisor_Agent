@@ -1,44 +1,49 @@
 # FinSight Agent — Agentic AI Financial Advisor & Portfolio Manager
 
-**FinSight Agent** is an **Agentic AI Financial Advisory & Portfolio Management platform** built for **equity analysts, portfolio managers, and active traders**. Powered by **LangGraph**, it coordinates autonomous reasoning, specialized financial tools, live market data, daily market news intelligence, and Human-in-the-Loop (HITL) portfolio execution.
+**FinSight Agent** is an **Agentic AI & Hybrid RAG Financial Advisory and Portfolio Management platform** built for **equity analysts, portfolio managers, and active traders**. It combines two **LangGraph** state graphs, a **Hybrid RAG** subsystem (Qdrant Cloud Inference + BM25 sparse fallback), live equity data (`yfinance`), automated 5-day Zerodha Pulse market-news ingestion, and Human-in-the-Loop (HITL) portfolio execution.
 
-> 📄 **Full System Architecture & Overview PDF**: [docs/FinSight_Agent_Architecture.pdf](docs/FinSight_Agent_Architecture.pdf)
+> 📄 **Exact System Architecture & Overview PDF**: [docs/FinSight_Agent_Architecture.pdf](docs/FinSight_Agent_Architecture.pdf)
 
 ---
 
-## Agentic Architecture Overview
+## Exact Architecture Overview
 
-The backend (`backend/`) is powered by FastAPI and two stateful LangGraph workflows supported by automated market-news memory:
+The backend (`backend/`) runs FastAPI with two LangGraph workflows sharing Qdrant Cloud Inference, `BM25Okapi`, Groq LLM, and `yfinance`:
 
-1. **Financial Advisory Agent (`backend/langgraph_rag.py` — `FinancialAgentGraph`)**:
-   - **Graph Topology**: `multilingual_node` → `agent_reason_node` ⇄ `tool_executor_node` → `back_translate_node`.
-   - **Autonomous Reasoning & Tool Use**: Analyzes user intent, answers conceptual, valuation, and quantitative finance questions directly via `GroqLLM` (`openai/gpt-oss-120b`), and invokes specialized tools when external data is required:
-     - **`search_market_news_rag`**: Hybrid RAG search over 5-day Zerodha Pulse market news & indexed financial documents (Qdrant Cloud Inference + BM25).
-     - **`get_live_stock_quote`**: Real-time equity quotes, 1D/5D momentum, and currency conversion (`USDINR=X`) via `yfinance`.
-     - **`get_portfolio_summary`**: Reads current portfolio capital, cash balance, live holdings, P&L, and HITL trade history.
+1. **Advisory & Research Agent (`backend/langgraph_rag.py` — `FinancialAgentGraph`)**:
+   - **Graph Flow**: `multilingual_node` → `agent_reason_node` ⇄ `tool_executor_node` (up to 2 tool rounds) → `back_translate_node`.
+   - **Reasoning + Native Tool Calling**: Uses `GroqLLM.generate_with_tools` (`openai/gpt-oss-120b`, `tool_choice="auto"`) to answer financial theory, valuation formulas, and risk questions directly, or invoke registered tools when external market data is needed:
+     - **`search_market_news_rag`**: Calls `ArchitecturalRAGPipeline` (Hybrid RAG over 5-day Zerodha Pulse news & indexed research docs).
+     - **`get_live_stock_quote`**: Fetches real-time prices, 1D/5D returns, and currency conversion (`USDINR=X`) via `yfinance`.
+     - **`get_portfolio_summary`**: Reads live-valued cash balance, holdings, P&L, and HITL trade history from client `portfolio_state` or backend JSON storage.
 
-2. **HITL Portfolio Management Agent (`backend/portfolio_agent.py`, `backend/portfolio_store.py`)**:
-   - **Intent & Discovery Routing (`parse_intent` / `discover_from_pulse`)**: Handles both direct stock commands (*"Buy Tech Mahindra"*) and open-ended discovery requests (*"Suggest which stocks to buy right now and how much amount?"*).
-   - **Live Market Valuation (`fetch_market_data`)**: Fetches real-time `yfinance` prices, 1D/5D returns, and automatic FX conversion (`USDINR=X`).
-   - **Thesis & Sizing (`analyze_news_and_propose`)**: Combines market quotes, portfolio constraints, and recent Zerodha Pulse news catalysts to propose `BUY` (`X` from available cash) or `SELL` (`Y` from existing holdings).
-   - **Human-in-the-Loop Gate (`human_approval_gate`)**: Pauses graph execution via LangGraph `interrupt()` and `MemorySaver` (with stateless proposal fallback for serverless deployments), letting the user **approve**, **reject**, or **override `X`/`Y` amounts** before updating holdings and the audit log.
+2. **Hybrid RAG Subsystem (`backend/engine.py` — `ArchitecturalRAGPipeline`)**:
+   - **Query & Intent Processing (`QueryEngine`)**: Tokenization (NLTK / regex fallback), stopword filtering, and intent tagging (`definition`, `procedural`, `causal`, `general`).
+   - **Dense Vector Retrieval (`QdrantSearchEngine`)**: Queries Qdrant collection `FINANCE` using **Qdrant Cloud Inference** (`sentence-transformers/all-minilm-l6-v2`, 384 dimensions) filtered at `score_threshold = 0.35`.
+   - **Sparse Lexical Fallback (`BM25SearchEngine`)**: Automatically invokes `BM25Okapi` over the indexed corpus if Qdrant dense retrieval returns no matches above `0.35`.
+   - **Post-Retrieval Scoring**: Applies `ReasoningEngine`, `InformationFilter` (confidence, Jaccard relevance, length-adjusted score), `TokenizationDB`, `MarketStorageEconomy`, and `CombiningEngine` before returning structured context to the agent.
 
-3. **Automated Daily Market Memory (`backend/pulse_scraper.py`, `backend/engine.py`)**:
-   - Scrapes `https://pulse.zerodha.com` on startup and every 24 hours (`PULSE_SYNC_INTERVAL_HOURS`, default `24`) on persistent hosts (or via `POST /news/sync`).
-   - Enforces a rolling **5-day retention window** (`PULSE_RETENTION_DAYS`, default `5`) in Qdrant (`QDRANT_COLLECTION`, default `FINANCE`) with **Qdrant Cloud Inference** (`sentence-transformers/all-minilm-l6-v2`) and a synchronized **BM25 (`BM25Okapi`)** sparse index.
+3. **HITL Portfolio Management Agent (`backend/portfolio_agent.py`, `backend/portfolio_store.py`)**:
+   - **Graph Flow**: `parse_intent` → (`discover_from_pulse` | `fetch_market_data`) → `analyze_news_and_propose` → `human_approval_gate` (`interrupt()`) → `execute_trade` (`Command(resume=...)`).
+   - **RAG Inside Portfolio Decisions**:
+     - In `discovery` mode, `discover_from_pulse` runs two Qdrant searches (`top_k=12` positive + `top_k=8` negative catalysts) and maps top liquid equities to Yahoo Finance tickers.
+     - In `analyze_news_and_propose`, the agent queries Qdrant (`top_k=6`, threshold `0.25`) for stock-specific Pulse news alongside live `yfinance` 1D/5D price action and portfolio cash/holdings to propose `BUY X` or `SELL Y`.
+   - **Human-in-the-Loop Gate & Serverless Continuity**: Suspends at `interrupt()` (`MemorySaver`) so the user can **approve**, **reject**, or **override `X`/`Y`**, and supports stateless `proposal` + `portfolio_state` resume fallback across serverless deployments.
 
-4. **FastAPI Service & Persistent Portfolio Sync (`backend/app.py`)**:
-   - `GET /health` — Service readiness, agent status, and Zerodha Pulse sync metadata.
-   - `GET /news/status`, `POST /news/sync` — Inspect or trigger Zerodha Pulse scrape, 5-day prune, and BM25 refresh.
-   - `POST /ask` — Runs `FinancialAgentGraph` and returns the Markdown response alongside `tools_used`, `agent_mode`, and any `live_quotes` or `retrieved_documents`.
-   - `GET /portfolio`, `POST /portfolio/valuation`, `POST /portfolio/capital`, `POST /portfolio/agent/propose`, `POST /portfolio/agent/approve` — Manage capital, live `yfinance` valuations, and HITL trade execution with client-state synchronization across refreshes.
+4. **Automated 5-Day Zerodha Pulse Ingestion (`backend/pulse_scraper.py`)**:
+   - Scrapes `https://pulse.zerodha.com` (`li.box.item` and `ul.similar li`), converts IST timestamps to UTC epoch `published_ts`, deduplicates via deterministic `uuid5`, and deletes vectors older than `PULSE_RETENTION_DAYS` (default `5`) before upserting.
+   - Persistent hosts refresh every 24h via `_daily_pulse_sync_loop`; serverless hosts (`VERCEL=1`) load existing Qdrant documents at startup and support manual refreshes via `POST /news/sync`.
+
+5. **FastAPI Service & Persistence Boundaries (`backend/app.py`)**:
+   - `GET /health`, `GET /news/status`, `POST /news/sync`
+   - `POST /ask` — Executes `FinancialAgentGraph` and returns `answer`, `rag_used`, `tools_used`, `agent_mode`, `live_quotes`, and `retrieved_documents`.
+   - `GET /portfolio`, `POST /portfolio/valuation`, `POST /portfolio/capital`, `POST /portfolio/agent/propose`, `POST /portfolio/agent/approve`
+   - **Persistence Note**: Chat threads (`finsight_agent_conversations`, `finsight_agent_messages`) and portfolio state (`finsight_agent_portfolio_v1`) persist per browser in `localStorage` and sync to FastAPI via `portfolio_state` payloads (alongside `portfolio_data.json` / `/tmp` on the backend), with no multi-user auth or remote SQL database required.
 
 The frontend (`frontend/`) is a React + TypeScript + Tailwind CSS + shadcn/ui workspace featuring:
-- Institutional navy/cobalt/gold **FinSight Agent** theme and custom market-chart brand icon
-- **Android & Mobile Responsive UI**: `100dvh` viewport sizing, Android soft-keyboard adaptation (`interactive-widget=resizes-content`), touch-accessible drawer/delete controls, stacked mobile inputs, and card-based mobile holdings views
-- **Agent Tool Telemetry**: Per-message badges (`Agent Reasoning`, `Market News RAG`, `Live Market Quote`, `Portfolio Summary`)
-- **Research Chat (`/`)** with rich Markdown, GFM tables, and KaTeX LaTeX math rendering
-- **Persistent Portfolio Manager (`/portfolio`)**: Auto-saves capital (`XYZ`), cash balance, holdings, and HITL trade history in browser `localStorage` (`finsight_agent_portfolio_v1`) and re-values live prices via `/portfolio/valuation` on every page refresh
+- **Android & Mobile Responsive UI**: `100dvh`, `viewport-fit=cover`, `interactive-widget=resizes-content`, touch-accessible drawer controls, stacked forms, scrollable GFM/KaTeX blocks, and mobile holding cards (`md:hidden`).
+- **Research Chat (`/`)**: Per-message tool telemetry badges (`Agent Reasoning`, `Market News RAG`, `Live Market Quote`, `Portfolio Summary`), Markdown/GFM tables, KaTeX math, and voice input.
+- **Persistent Portfolio Manager (`/portfolio`)**: Auto-saves capital (`XYZ`), cash, holdings, and HITL trade history in `localStorage`, re-valuing holdings via `POST /portfolio/valuation` on every refresh.
 
 ---
 
