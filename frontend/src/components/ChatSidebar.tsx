@@ -117,16 +117,25 @@ export const ChatSidebar = ({
                   <div
                     key={conversation.id}
                     className={cn(
-                      "group relative",
-                      currentConversation?.id === conversation.id && "bg-accent/50 rounded-lg"
+                      "group relative rounded-lg transition-all",
+                      currentConversation?.id === conversation.id
+                        ? "bg-cobalt/10 border-l-2 border-cobalt shadow-xs"
+                        : "hover:bg-accent/60"
                     )}
                   >
                     <Button
                       variant="ghost"
-                      className="w-full justify-start h-auto p-3 text-left hover:bg-accent pr-8"
+                      className="w-full justify-start h-auto p-3 text-left hover:bg-transparent pr-8"
                       onClick={() => handleConversationClick(conversation)}
                     >
-                      <MessageSquare className="h-4 w-4 mr-3 shrink-0 text-muted-foreground" />
+                      <MessageSquare
+                        className={cn(
+                          "h-4 w-4 mr-3 shrink-0 transition-colors",
+                          currentConversation?.id === conversation.id
+                            ? "text-cobalt"
+                            : "text-muted-foreground"
+                        )}
+                      />
                       <div className="flex-1 min-w-0">
                         <div className="text-sm font-medium truncate">{conversation.title}</div>
                         <div className="text-xs text-muted-foreground">

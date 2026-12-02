@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Bot } from "lucide-react";
 import { ChatMessage } from "@/components/ChatMessage";
 import { ChatInput } from "@/components/ChatInput";
 import { ChatHeader } from "@/components/ChatHeader";
@@ -160,26 +162,43 @@ const Index = () => {
                     }}
                   />
                 ))}
-                {isLoading && (
-                  <div className="flex justify-start p-4">
-                    <div className="bg-ai-bubble rounded-2xl px-4 py-3 max-w-[80%]">
-                      <div className="flex items-center gap-2 text-ai-bubble-foreground">
-                        <div className="flex gap-1">
-                          <div className="w-2 h-2 rounded-full animate-pulse bg-current"></div>
-                          <div
-                            className="w-2 h-2 rounded-full animate-pulse bg-current"
-                            style={{ animationDelay: "0.2s" }}
-                          ></div>
-                          <div
-                            className="w-2 h-2 rounded-full animate-pulse bg-current"
-                            style={{ animationDelay: "0.4s" }}
-                          ></div>
-                        </div>
-                        <span className="text-sm">Thinking...</span>
+                <AnimatePresence>
+                  {isLoading && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.2 }}
+                      className="flex justify-start gap-2 sm:gap-3 px-2.5 py-2.5 sm:p-4"
+                    >
+                      <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-full bg-gradient-primary flex items-center justify-center text-white shrink-0 shadow-sm ring-2 ring-cobalt/15">
+                        <Bot className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                       </div>
-                    </div>
-                  </div>
-                )}
+                      <div className="bg-ai-bubble/90 border border-border/50 rounded-2xl px-4 py-3 max-w-[82%] shadow-sm">
+                        <div className="flex items-center gap-3 text-ai-bubble-foreground">
+                          <div className="flex items-end gap-1 h-4">
+                            {[0, 0.15, 0.3, 0.45].map((delay, i) => (
+                              <motion.span
+                                key={i}
+                                animate={{ height: ["35%", "100%", "35%"] }}
+                                transition={{
+                                  duration: 0.85,
+                                  repeat: Infinity,
+                                  delay,
+                                  ease: "easeInOut",
+                                }}
+                                className="w-1 rounded-full bg-cobalt"
+                              />
+                            ))}
+                          </div>
+                          <span className="text-xs sm:text-sm font-medium text-muted-foreground">
+                            FinSight Agent is reasoning &amp; routing tools...
+                          </span>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </ScrollArea>
           )}

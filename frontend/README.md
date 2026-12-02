@@ -19,7 +19,8 @@
 ## Tech Stack
 
 - Vite + React + TypeScript
-- shadcn/ui + Tailwind CSS
+- shadcn/ui + Tailwind CSS + `framer-motion` + `next-themes` (Light/Dark theme toggle & spring transitions)
+- `recharts` (Portfolio cash & equity allocation breakdown chart)
 - `react-markdown`, `remark-gfm`, `remark-math`, `rehype-katex`, `katex`
 
 ## Local Setup

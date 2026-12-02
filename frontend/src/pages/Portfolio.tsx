@@ -1,4 +1,12 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip as RechartsTooltip,
+} from "recharts";
 import { ChatHeader } from "@/components/ChatHeader";
 import { ChatSidebar } from "@/components/ChatSidebar";
 import { Button } from "@/components/ui/button";
@@ -27,6 +35,9 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Database,
+  Banknote,
+  BarChart3,
+  PieChart as PieChartIcon,
 } from "lucide-react";
 
 interface Holding {
@@ -408,6 +419,29 @@ const Portfolio = () => {
       ? parsedOverride / pendingProposal.price_in_portfolio_currency
       : 0;
 
+  const allocationData = useMemo(() => {
+    if (!portfolio) return [];
+    const items: Array<{ name: string; value: number; color: string }> = [];
+    const palette = ["#2563eb", "#0ea5e9", "#f59e0b", "#10b981", "#8b5cf6", "#ec4899"];
+    if (portfolio.cash_balance > 0) {
+      items.push({
+        name: "Cash",
+        value: Math.round(portfolio.cash_balance * 100) / 100,
+        color: "#64748b",
+      });
+    }
+    portfolio.holdings.forEach((h, idx) => {
+      if (h.current_value > 0) {
+        items.push({
+          name: h.ticker.replace(/\.(NS|BO)$/i, ""),
+          value: Math.round(h.current_value * 100) / 100,
+          color: palette[idx % palette.length],
+        });
+      }
+    });
+    return items;
+  }, [portfolio]);
+
   return (
     <div className="h-[100dvh] flex bg-background overflow-hidden">
       <ChatSidebar
@@ -424,18 +458,28 @@ const Portfolio = () => {
           onToggleSidebarCollapse={() => setSidebarCollapsed((prev) => !prev)}
         />
 
-        <div className="flex-1 min-h-0 overflow-y-auto px-3 py-4 sm:p-6">
-          <div className="max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-8">
+        <div className="flex-1 min-h-0 overflow-y-auto px-3 py-4 sm:p-6 bg-grid-subtle">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="max-w-6xl mx-auto space-y-4 sm:space-y-6 pb-8"
+          >
             {/* Page Header */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2">
-                    <Wallet className="h-5 w-5 sm:h-6 sm:w-6 text-cobalt shrink-0" />
+                    <span className="h-8 w-8 rounded-lg bg-cobalt/10 text-cobalt flex items-center justify-center shrink-0">
+                      <Wallet className="h-4 w-4 sm:h-5 sm:w-5" />
+                    </span>
                     <span className="truncate">AI Portfolio Manager (HITL)</span>
                   </h2>
-                  <Badge variant="outline" className="text-[11px] gap-1 font-normal">
-                    <Database className="h-3 w-3 text-emerald-600" />
+                  <Badge
+                    variant="outline"
+                    className="text-[11px] gap-1.5 font-normal bg-card/80 backdrop-blur-xs"
+                  >
+                    <Database className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                     Auto-saved
                   </Badge>
                 </div>
@@ -443,82 +487,97 @@ const Portfolio = () => {
                   Agentic portfolio advisor combining live Yahoo Finance pricing, Zerodha Pulse news intelligence, and Human-in-the-Loop approval.
                 </p>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={fetchPortfolio}
-                disabled={loadingPortfolio}
-                className="gap-2 w-full sm:w-auto shrink-0"
-              >
-                <RefreshCw className={`h-4 w-4 ${loadingPortfolio ? "animate-spin" : ""}`} />
-                Refresh Live Prices
-              </Button>
+              <motion.div whileTap={{ scale: 0.97 }} className="w-full sm:w-auto shrink-0">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={fetchPortfolio}
+                  disabled={loadingPortfolio}
+                  className="gap-2 w-full sm:w-auto bg-card/90 backdrop-blur-xs hover:border-cobalt/50"
+                >
+                  <RefreshCw className={`h-4 w-4 ${loadingPortfolio ? "animate-spin" : ""}`} />
+                  Refresh Live Prices
+                </Button>
+              </motion.div>
             </div>
 
             {/* Summary KPI Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              <Card>
-                <CardHeader className="p-3.5 sm:p-6 pb-1 sm:pb-2">
-                  <CardDescription className="text-xs">Total Portfolio Value</CardDescription>
-                  <CardTitle className="text-lg sm:text-2xl truncate">
-                    {portfolio ? formatMoney(portfolio.total_portfolio_value, currency) : "—"}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-3.5 pt-0 sm:p-6 sm:pt-0 text-[11px] sm:text-xs text-muted-foreground truncate">
-                  Budget: {portfolio ? formatMoney(portfolio.initial_capital, currency) : "—"}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="p-3.5 sm:p-6 pb-1 sm:pb-2">
-                  <CardDescription className="text-xs">Available Cash</CardDescription>
-                  <CardTitle className="text-lg sm:text-2xl text-cobalt truncate">
-                    {portfolio ? formatMoney(portfolio.cash_balance, currency) : "—"}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-3.5 pt-0 sm:p-6 sm:pt-0 text-[11px] sm:text-xs text-muted-foreground truncate">
-                  Ready for deployment
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="p-3.5 sm:p-6 pb-1 sm:pb-2">
-                  <CardDescription className="text-xs">Invested Value</CardDescription>
-                  <CardTitle className="text-lg sm:text-2xl truncate">
-                    {portfolio ? formatMoney(portfolio.holdings_market_value, currency) : "—"}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-3.5 pt-0 sm:p-6 sm:pt-0 text-[11px] sm:text-xs text-muted-foreground truncate">
-                  Basis: {portfolio ? formatMoney(portfolio.invested_value, currency) : "—"}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="p-3.5 sm:p-6 pb-1 sm:pb-2">
-                  <CardDescription className="text-xs">Unrealized P&amp;L</CardDescription>
-                  <CardTitle
-                    className={`text-lg sm:text-2xl flex items-center gap-1 truncate ${
-                      (portfolio?.unrealized_pnl || 0) >= 0
-                        ? "text-emerald-600 dark:text-emerald-400"
-                        : "text-destructive"
-                    }`}
-                  >
-                    {portfolio
-                      ? `${portfolio.unrealized_pnl >= 0 ? "+" : ""}${formatMoney(
-                          portfolio.unrealized_pnl,
-                          currency
-                        )}`
-                      : "—"}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-3.5 pt-0 sm:p-6 sm:pt-0 text-[11px] sm:text-xs text-muted-foreground truncate">
-                  {portfolio
+              {[
+                {
+                  label: "Total Portfolio Value",
+                  value: portfolio ? formatMoney(portfolio.total_portfolio_value, currency) : "—",
+                  sub: `Budget: ${portfolio ? formatMoney(portfolio.initial_capital, currency) : "—"}`,
+                  accent: "border-t-cobalt",
+                  valueClass: "",
+                  icon: Wallet,
+                },
+                {
+                  label: "Available Cash",
+                  value: portfolio ? formatMoney(portfolio.cash_balance, currency) : "—",
+                  sub: "Ready for deployment",
+                  accent: "border-t-sky-500",
+                  valueClass: "text-cobalt",
+                  icon: Banknote,
+                },
+                {
+                  label: "Invested Value",
+                  value: portfolio ? formatMoney(portfolio.holdings_market_value, currency) : "—",
+                  sub: `Basis: ${portfolio ? formatMoney(portfolio.invested_value, currency) : "—"}`,
+                  accent: "border-t-amber-500",
+                  valueClass: "",
+                  icon: BarChart3,
+                },
+                {
+                  label: "Unrealized P&L",
+                  value: portfolio
+                    ? `${portfolio.unrealized_pnl >= 0 ? "+" : ""}${formatMoney(
+                        portfolio.unrealized_pnl,
+                        currency
+                      )}`
+                    : "—",
+                  sub: portfolio
                     ? `${portfolio.unrealized_pnl_pct >= 0 ? "+" : ""}${portfolio.unrealized_pnl_pct.toFixed(
                         2
                       )}% return`
-                    : "—"}
-                </CardContent>
-              </Card>
+                    : "—",
+                  accent:
+                    (portfolio?.unrealized_pnl || 0) >= 0
+                      ? "border-t-emerald-500"
+                      : "border-t-destructive",
+                  valueClass:
+                    (portfolio?.unrealized_pnl || 0) >= 0
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-destructive",
+                  icon: (portfolio?.unrealized_pnl || 0) >= 0 ? TrendingUp : TrendingDown,
+                },
+              ].map((kpi, idx) => {
+                const KpiIcon = kpi.icon;
+                return (
+                  <motion.div
+                    key={kpi.label}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.28, delay: idx * 0.05 }}
+                    whileHover={{ y: -2 }}
+                  >
+                    <Card className={`border-t-2 ${kpi.accent} glass-panel transition-shadow hover:shadow-md`}>
+                      <CardHeader className="p-3.5 sm:p-5 pb-1 sm:pb-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <CardDescription className="text-xs truncate">{kpi.label}</CardDescription>
+                          <KpiIcon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                        </div>
+                        <CardTitle className={`text-lg sm:text-2xl truncate ${kpi.valueClass}`}>
+                          {kpi.value}
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="p-3.5 pt-0 sm:p-5 sm:pt-0 text-[11px] sm:text-xs text-muted-foreground truncate">
+                        {kpi.sub}
+                      </CardContent>
+                    </Card>
+                  </motion.div>
+                );
+              })}
             </div>
 
             {/* Capital Configuration + Agentic Trade Request */}
@@ -647,8 +706,20 @@ const Portfolio = () => {
                   )}
 
                   {/* HITL Approval Gate Card */}
-                  {pendingProposal && (
-                    <div className="rounded-xl border-2 border-cobalt/40 bg-card p-3.5 sm:p-4 space-y-4 shadow-sm">
+                  <AnimatePresence mode="wait">
+                    {pendingProposal && (
+                      <motion.div
+                        key={pendingProposal.thread_id}
+                        initial={{ opacity: 0, y: 12, scale: 0.985 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                        className={`rounded-xl border-2 bg-card p-3.5 sm:p-4 space-y-4 shadow-md ${
+                          pendingProposal.action === "BUY"
+                            ? "border-emerald-500/45 shadow-emerald-500/5"
+                            : "border-destructive/45 shadow-destructive/5"
+                        }`}
+                      >
                       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 sm:gap-3">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
@@ -858,11 +929,91 @@ const Portfolio = () => {
                           </Button>
                         </div>
                       </div>
-                    </div>
-                  )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </CardContent>
               </Card>
             </div>
+
+            {/* Portfolio Allocation Visualization (when holdings exist) */}
+            {portfolio && portfolio.holdings.length > 0 && allocationData.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                <Card className="glass-panel">
+                  <CardHeader className="p-4 sm:p-6 pb-2">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <PieChartIcon className="h-4 w-4 text-cobalt shrink-0" />
+                      Portfolio Allocation Breakdown
+                    </CardTitle>
+                    <CardDescription className="text-xs sm:text-sm">
+                      Live weight across cash reserve and active equity positions
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="p-4 pt-2 sm:p-6 sm:pt-2">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                      <div className="h-52 w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={allocationData}
+                              dataKey="value"
+                              nameKey="name"
+                              innerRadius={52}
+                              outerRadius={82}
+                              paddingAngle={2}
+                            >
+                              {allocationData.map((entry, idx) => (
+                                <Cell key={idx} fill={entry.color} stroke="transparent" />
+                              ))}
+                            </Pie>
+                            <RechartsTooltip
+                              formatter={(value: number) => formatMoney(Number(value), currency)}
+                              contentStyle={{
+                                borderRadius: "0.75rem",
+                                fontSize: "12px",
+                                borderColor: "hsl(var(--border))",
+                                backgroundColor: "hsl(var(--card))",
+                                color: "hsl(var(--foreground))",
+                              }}
+                            />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                      <div className="space-y-2">
+                        {allocationData.map((item) => {
+                          const total = portfolio.total_portfolio_value || 1;
+                          const pct = ((item.value / total) * 100).toFixed(1);
+                          return (
+                            <div
+                              key={item.name}
+                              className="flex items-center justify-between gap-2 text-xs sm:text-sm rounded-lg border border-border/60 bg-background/60 px-3 py-2"
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span
+                                  className="h-2.5 w-2.5 rounded-full shrink-0"
+                                  style={{ backgroundColor: item.color }}
+                                />
+                                <span className="font-medium truncate">{item.name}</span>
+                              </div>
+                              <div className="text-right shrink-0">
+                                <span className="font-semibold">
+                                  {formatMoney(item.value, currency)}
+                                </span>{" "}
+                                <span className="text-xs text-muted-foreground">({pct}%)</span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
+            )}
 
             {/* Holdings Section (Responsive Mobile Cards + Desktop Table) */}
             <Card>
@@ -1091,7 +1242,7 @@ const Portfolio = () => {
                 )}
               </CardContent>
             </Card>
-          </div>
+          </motion.div>
         </div>
       </div>
     </div>

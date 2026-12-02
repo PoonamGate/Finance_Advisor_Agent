@@ -1,5 +1,17 @@
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
-import { PlusCircle, Menu, PanelLeftOpen, PanelLeftClose, MessageSquare, Briefcase } from "lucide-react";
+import {
+  PlusCircle,
+  Menu,
+  PanelLeftOpen,
+  PanelLeftClose,
+  MessageSquare,
+  Briefcase,
+  Sun,
+  Moon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Link, useLocation } from "react-router-dom";
 
@@ -20,11 +32,19 @@ export const ChatHeader = ({
 }: ChatHeaderProps) => {
   const location = useLocation();
   const isPortfolio = location.pathname === "/portfolio";
+  const { resolvedTheme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const isDark = mounted && resolvedTheme === "dark";
 
   return (
     <header
       className={cn(
-        "flex items-center justify-between gap-2 px-2.5 py-2.5 sm:p-4 border-b bg-gradient-subtle shrink-0 min-w-0",
+        "flex items-center justify-between gap-2 px-2.5 py-2.5 sm:px-4 sm:py-3 border-b border-border/80 bg-background/85 backdrop-blur-md shrink-0 min-w-0 z-20",
         className
       )}
     >
@@ -56,60 +76,127 @@ export const ChatHeader = ({
           </Button>
         )}
 
-        <div className="flex items-center gap-2 min-w-0">
-          <img
+        <Link to="/" className="flex items-center gap-2.5 min-w-0 group">
+          <motion.img
+            whileHover={{ scale: 1.07, rotate: -2 }}
+            whileTap={{ scale: 0.95 }}
+            transition={{ type: "spring", stiffness: 400, damping: 22 }}
             src="/favicon.svg"
             alt="FinSight Agent Logo"
-            className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg shadow-sm shrink-0"
+            className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg shadow-sm shrink-0 ring-1 ring-border/60"
           />
           <div className="min-w-0">
-            <h1 className="text-sm sm:text-lg font-semibold text-foreground leading-tight truncate">
-              FinSight Agent
-            </h1>
-            <p className="hidden sm:block text-xs text-muted-foreground truncate">
-              Agentic Financial Advisor for Analysts &amp; Traders
+            <div className="flex items-center gap-1.5">
+              <h1 className="text-sm sm:text-base font-bold tracking-tight text-foreground leading-tight truncate">
+                FinSight Agent
+              </h1>
+              <span className="hidden xl:inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                Live
+              </span>
+            </div>
+            <p className="hidden sm:block text-[11px] text-muted-foreground truncate">
+              Agentic Financial Advisor &amp; Portfolio AI
             </p>
           </div>
-        </div>
+        </Link>
       </div>
 
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <div className="flex items-center rounded-lg border bg-background/70 p-0.5">
-          <Link to="/">
-            <Button
-              variant={!isPortfolio ? "secondary" : "ghost"}
-              size="sm"
-              className="h-7 gap-1 px-2 sm:px-2.5 text-xs"
+        {/* Animated Shared-Layout Navigation Switcher */}
+        <nav
+          aria-label="Primary sections"
+          className="flex items-center rounded-xl border border-border/80 bg-muted/50 p-0.5 backdrop-blur-sm"
+        >
+          <Link to="/" className="relative">
+            {!isPortfolio && (
+              <motion.span
+                layoutId="header-active-tab"
+                transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                className="absolute inset-0 rounded-lg bg-background shadow-sm border border-border/60"
+              />
+            )}
+            <span
+              className={cn(
+                "relative z-10 inline-flex items-center gap-1.5 h-7 px-2 sm:px-3 text-xs font-medium rounded-lg transition-colors",
+                !isPortfolio ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+              )}
             >
               <MessageSquare className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden md:inline">Research Chat</span>
               <span className="md:hidden">Chat</span>
-            </Button>
+            </span>
           </Link>
-          <Link to="/portfolio">
-            <Button
-              variant={isPortfolio ? "secondary" : "ghost"}
-              size="sm"
-              className="h-7 gap-1 px-2 sm:px-2.5 text-xs"
+
+          <Link to="/portfolio" className="relative">
+            {isPortfolio && (
+              <motion.span
+                layoutId="header-active-tab"
+                transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                className="absolute inset-0 rounded-lg bg-background shadow-sm border border-border/60"
+              />
+            )}
+            <span
+              className={cn(
+                "relative z-10 inline-flex items-center gap-1.5 h-7 px-2 sm:px-3 text-xs font-medium rounded-lg transition-colors",
+                isPortfolio ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+              )}
             >
               <Briefcase className="h-3.5 w-3.5 shrink-0" />
               <span>Portfolio</span>
-            </Button>
+            </span>
           </Link>
-        </div>
+        </nav>
+
+        {/* Theme Switcher */}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={() => setTheme(isDark ? "light" : "dark")}
+          className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground shrink-0"
+          title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+          aria-label="Toggle color theme"
+        >
+          <AnimatePresence mode="wait" initial={false}>
+            {isDark ? (
+              <motion.span
+                key="sun"
+                initial={{ rotate: -90, opacity: 0, scale: 0.7 }}
+                animate={{ rotate: 0, opacity: 1, scale: 1 }}
+                exit={{ rotate: 90, opacity: 0, scale: 0.7 }}
+                transition={{ duration: 0.16 }}
+              >
+                <Sun className="h-4 w-4 text-amber-400" />
+              </motion.span>
+            ) : (
+              <motion.span
+                key="moon"
+                initial={{ rotate: 90, opacity: 0, scale: 0.7 }}
+                animate={{ rotate: 0, opacity: 1, scale: 1 }}
+                exit={{ rotate: -90, opacity: 0, scale: 0.7 }}
+                transition={{ duration: 0.16 }}
+              >
+                <Moon className="h-4 w-4" />
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </Button>
 
         {onNewChat && !isPortfolio && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={onNewChat}
-            className="h-8 px-2 sm:px-3 gap-1.5 hover:bg-accent shrink-0"
-            title="Start new chat"
-            aria-label="Start new chat"
-          >
-            <PlusCircle className="h-4 w-4" />
-            <span className="hidden sm:inline">New Chat</span>
-          </Button>
+          <motion.div whileTap={{ scale: 0.96 }}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onNewChat}
+              className="h-8 px-2 sm:px-3 gap-1.5 hover:bg-accent shrink-0 shadow-xs"
+              title="Start new chat"
+              aria-label="Start new chat"
+            >
+              <PlusCircle className="h-4 w-4 text-cobalt" />
+              <span className="hidden sm:inline">New Chat</span>
+            </Button>
+          </motion.div>
         )}
       </div>
     </header>
