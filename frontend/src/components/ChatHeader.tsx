@@ -11,6 +11,7 @@ import {
   Briefcase,
   Sun,
   Moon,
+  FileText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Link, useLocation } from "react-router-dom";
@@ -147,6 +148,22 @@ export const ChatHeader = ({
             </span>
           </Link>
         </nav>
+
+        {/* Read Whitepaper Link */}
+        <motion.a
+          href="/FinSight_Agent_Whitepaper.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          whileHover={{ y: -1 }}
+          whileTap={{ scale: 0.96 }}
+          title="Read Whitepaper (Architecture PDF)"
+          aria-label="Read Whitepaper"
+          className="inline-flex items-center gap-1.5 h-8 px-2 sm:px-2.5 rounded-lg border border-border/80 bg-card/70 hover:bg-accent hover:border-cobalt/40 text-xs font-medium text-foreground transition-colors shrink-0"
+        >
+          <FileText className="h-3.5 w-3.5 text-cobalt shrink-0" />
+          <span className="hidden lg:inline">Read Whitepaper</span>
+          <span className="hidden sm:inline lg:hidden">Whitepaper</span>
+        </motion.a>
 
         {/* Theme Switcher */}
         <Button
